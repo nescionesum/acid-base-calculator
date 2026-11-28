@@ -8,4 +8,8 @@ Single-page acid-base workup: traditional (Henderson-Hasselbalch, Winter's, anio
 
 Decision support for clinicians, not a validated diagnostic device.
 
+## Future work
+
+- Patient age block: replace the Adult/Pediatric setting with an age input and use it to select age-specific reference bands for labs (phosphate default, hyperphosphatemia cutoff, Fencl-Stewart phosphate reference, others as applicable). Pediatric bands not yet researched.
+
 Created by Dr. Vamsi Balakrishnan, MD
