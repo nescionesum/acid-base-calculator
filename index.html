@@ -83,7 +83,7 @@ footer{color:var(--grey);font-size:13px;border-top:2px solid var(--line);max-wid
 <header class="band">
   <div>
     <h1>Acid-Base Calculator</h1>
-    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 2.4, 28 Nov 2026.</p>
+    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 2.5, 28 Nov 2026.</p>
   </div>
   <div class="btns">
     <button type="button" id="ex">Load demonstration case</button>
@@ -179,8 +179,8 @@ const na=(a,why)=>`<tr><td>${a}</td><td class="n na">n/a</td><td class="na">${wh
 const tbl=rows=>rows?`<table class="stack"><thead><tr><th>Measure</th><th>Value</th><th>Interpretation and math</th></tr></thead><tbody>${rows}</tbody></table>`:'';
 const why=t=>`<details class="why"><summary>Why?</summary>${t}</details>`;
 const sec=(t,body,wy)=>`<section><h3>${t}</h3>${body||'<p class="na">Not enough inputs.</p>'}${wy?why(wy):''}</section>`;
-const NAMES={RAlk:'Respiratory alkalosis',RA:'Respiratory acidosis',HAGMA:'Anion gap metabolic acidosis',NAGMA:'Non-gap metabolic acidosis',MA:'Metabolic acidosis',MAlk:'Metabolic alkalosis'};
-const SH={RAlk:'Resp alk',RA:'Resp acidosis',HAGMA:'AGMA',NAGMA:'NAGMA',MA:'Met acidosis',MAlk:'Met alk'};
+const NAMES={RAlk:'Respiratory alkalosis',RA:'Respiratory acidosis',HAGMA:'High anion gap metabolic acidosis',NAGMA:'Non-gap metabolic acidosis',MA:'Metabolic acidosis',MAlk:'Metabolic alkalosis'};
+const SH={RAlk:'Resp alk',RA:'Resp acidosis',HAGMA:'HAGMA',NAGMA:'NAGMA',MA:'Met acidosis',MAlk:'Met alk'};
 const DX={
  HAGMA:[['ket','Ketoacidosis: diabetic (including euglycemic with SGLT2 inhibitors), alcoholic, starvation'],['lac','L-lactate: shock, sepsis, ischemia, seizure, metformin, liver failure'],['','D-lactate: short bowel, bacterial overgrowth'],['tox','Toxic alcohols: methanol, ethylene glycol, propylene glycol'],['sal','Salicylates (classically with respiratory alkalosis)'],['','5-oxoproline: chronic acetaminophen, malnutrition'],['','Uremia: advanced kidney failure'],['','Other: iron, isoniazid, cyanide, CO, rhabdomyolysis']],
  NAGMA:[['','Chloride-rich fluids such as 0.9% saline (SID 0), if given'],['','GI bicarbonate loss: diarrhea, fistula, ileostomy, ureteral diversion'],['','Renal tubular acidosis: type 1 distal, type 2 proximal, type 4 hypoaldosteronism'],['','DKA treatment phase, if treatment has started: ketoanions excreted and replaced by chloride'],['','Carbonic anhydrase inhibitors: acetazolamide, topiramate'],['','Early CKD, TPN, cholestyramine, toluene'],['','Urine AG (Na + K − Cl) can help separate GI from renal causes but is unreliable with ketonuria or other unmeasured urine anions; urine ammonium or urine osmolar gap is preferred when available']],
