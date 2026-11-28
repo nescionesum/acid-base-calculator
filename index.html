@@ -83,7 +83,7 @@ footer{color:var(--grey);font-size:13px;border-top:2px solid var(--line);max-wid
 <header class="band">
   <div>
     <h1>Acid-Base Calculator</h1>
-    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 2.2, 28 Nov 2026.</p>
+    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 2.3, 28 Nov 2026.</p>
   </div>
   <div class="btns">
     <button type="button" id="ex">Load demonstration case</button>
@@ -128,6 +128,8 @@ footer{color:var(--grey);font-size:13px;border-top:2px solid var(--line);max-wid
     <li>Byrne AL, et al. Peripheral venous and arterial blood gas analysis in adults: are they comparable? A systematic review and meta-analysis. Respirology. 2014;19:168-75. <a href="https://pubmed.ncbi.nlm.nih.gov/24383789/">PubMed</a></li>
     <li>Purssell RA, et al. Derivation and validation of a formula to calculate the contribution of ethanol to the osmolal gap. Ann Emerg Med. 2001;38:653-9. <a href="https://pubmed.ncbi.nlm.nih.gov/11719745/">PubMed</a></li>
     <li>Hoffman RS, et al. Osmol gaps revisited: normal values and limitations. J Toxicol Clin Toxicol. 1993;31:81-93. <a href="https://pubmed.ncbi.nlm.nih.gov/8433417/">PubMed</a></li>
+    <li>Juraschek SP, Moliterno AR, Checkley W, Miller ER. The gamma gap and all-cause mortality. PLoS One. 2015;10:e0143494. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4668045/">PMC</a></li>
+    <li>MedlinePlus. Total protein and albumin/globulin (A/G) ratio. <a href="https://medlineplus.gov/lab-tests/total-protein-and-albumin-globulin-a-g-ratio">MedlinePlus</a></li>
   </ol>
   <p>Decision support for clinicians, not a validated diagnostic device. Verify against your laboratory's reference ranges and the clinical picture.</p>
 </footer>
@@ -283,15 +285,19 @@ function analyze(){
    if(comp){if(b.ratio!=null&&b.ratio<0.8)addP('NAGMA','possible','baseline delta-delta');if(b.ratio!=null&&b.ratio>2)addP('MAlk','possible','baseline delta-delta')}
    else R.unc.push('Baseline trend not applied (comparability not confirmed)')}
  } else ag=na('Anion gap','Needs Na, Cl and a bicarbonate');
-  {const tp=v('tp'),ggh=I.ggh.v??4,agl=I.agl.v??1,agh=I.agh.v??2.5;let gg=null;
-   if(ok(tp)&&I.alb.s==='entered'){if(tp<=alb){ag+=na('Gamma gap','Total protein must exceed albumin; check entries')}else{gg=tp-alb;const ar=alb/gg;R.gg=gg;R.agr=ar;
+  let pr='';{const tp=v('tp'),ggh=I.ggh.v??4,agl=I.agl.v??1,agh=I.agh.v??2.5;let gg=null;
+   if(ok(tp)&&I.alb.s==='entered'){if(tp<=alb){pr+=na('Gamma gap','Total protein must exceed albumin; check entries')}else{gg=tp-alb;const ar=alb/gg;R.gg=gg;R.agr=ar;
     const gt=gg>=ggh?'Elevated: chronic infection (HIV, hepatitis C), monoclonal gammopathy or myeloma, autoimmune disease; specific but insensitive, so a normal value does not exclude these':gg>=3.1?'Above 3.1: associated with higher mortality in cohort data; nonspecific':gg<2?'Low (below about 2): low globulins, such as hypogammaglobulinemia or immunosuppression':'Within typical range (about 2 to 3.5)';
-    ag+=r('Gamma gap (globulin)',f1(gg),gt,`${f1(tp)} − ${f1(alb)} g/dL; high cutoff ${f1(ggh)} (setting)`,gg>=ggh||gg<2?'bad':'');
+    pr+=r('Gamma gap (globulin)',f1(gg),gt,`${f1(tp)} − ${f1(alb)} g/dL; high cutoff ${f1(ggh)} (setting)`,gg>=ggh||gg<2?'bad':'');
     const at=ar<agl?'Low: albumin loss (nephrotic syndrome, protein-losing enteropathy, burns), reduced albumin synthesis (cirrhosis, malnutrition), or excess globulins (myeloma, chronic inflammation)':ar>agh?'High: low globulins (genetic immunodeficiency, CLL or other leukemia, immunosuppression) or hemoconcentration (dehydration)':'Within reference';
-    ag+=r('A/G ratio',f1(ar,2),at,`${f1(alb)} / ${f1(gg)}; reference ${f1(agl)} to ${f1(agh)} (setting; lab-specific)`,ar<agl||ar>agh?'bad':'');
+    pr+=r('A/G ratio',f1(ar,2),at,`${f1(alb)} / ${f1(gg)}; reference ${f1(agl)} to ${f1(agh)} (setting; lab-specific)`,ar<agl||ar>agh?'bad':'');
+    const hemo=(alb>5.0||tp>8.3)&&ar>=agl,hi=ar>agh;R.ggTag=gg>=ggh?'elevated':gg<2?'low':'';R.agTag=hemo&&hi?'possible dehydration; low globulins also possible':hemo?'possible dehydration':hi?'low globulins or dehydration':ar<agl?'low':'';
+    pr+=r('Hemoconcentration pattern',hemo?'Present':'Absent',hemo?'Albumin above 5.0 or total protein above 8.3 with a normal or high A/G ratio: suggests possible dehydration':'Albumin ≤ 5.0 and total protein ≤ 8.3, or A/G ratio low',`Albumin ${f1(alb)}, total protein ${f1(tp)} g/dL`,hemo?'bad':'');
+    if(hemo)R.find.push('Protein pattern suggests possible dehydration (hemoconcentration)');
     if(gg>=ggh)R.find.push(`Gamma gap ${f1(gg)} g/dL (elevated)`);if(ar<agl)R.find.push(`A/G ratio ${f1(ar,2)} (low)`);if(ar>agh)R.find.push(`A/G ratio ${f1(ar,2)} (high)`);}}
-   else if(ok(tp))ag+=na('Gamma gap','Needs a measured albumin (teaching-mode albumin is not used)');
+   else if(ok(tp))pr+=na('Gamma gap','Needs a measured albumin (teaching-mode albumin is not used)');
    if(ok(R.agUse)&&R.agUse<3){const use=R.agUse;const pp=ok(gg)&&gg>=ggh;R.flags.push({t:`Low anion gap (${f1(use)}): consider ${pp?'paraprotein (cationic IgG myeloma; supported by the elevated gamma gap), ':'paraprotein (cationic IgG myeloma; check total protein), '}hypoalbuminemia, lithium toxicity, bromide or iodide interference with chloride, severe hypercalcemia or hypermagnesemia, or laboratory error.`});ag+=r('Low AG alert',f1(use),'Below 3: see causes in the summary','','bad')}}
+ R.S.pr=sec('4. Serum proteins: gamma gap and A/G ratio',tbl(pr)||'<p class="na">Enter total protein and a measured albumin.</p>','The gamma gap is total protein minus albumin, which approximates the globulin fraction. A gap of 4.0 g/dL or more is the traditional trigger for testing for chronic infection or a monoclonal process; it is specific but insensitive, and cohort data show higher mortality from about 3.1 g/dL [13]. The A/G ratio is albumin divided by globulin; reference ranges are lab-specific, commonly about 1.0 to 2.5 [14]. A low ratio means less albumin (loss or reduced synthesis) or more globulin. A high ratio usually means low globulins. Dehydration concentrates albumin and globulin about equally, so it raises albumin and total protein more reliably than it changes the ratio; high albumin can reflect severe dehydration [14]. Acid-base relevance: albumin is the main weak acid in the Stewart model and lowers the AG when low, while excess cationic paraprotein (usually IgG) can lower the AG further or make it negative [3].');
  R.S.ag=sec('3. Anion gap and delta-delta',tbl(ag),'The AG uses Na, Cl and total CO₂ from the same chemistry panel [3]. Each 1 g/dL fall in albumin lowers the AG by about 2.5. Delta-delta compares the rise in AG with the fall in HCO₃ [4]; rigid cutoffs overcall mixed disorders, so results are worded as suggestions. When a respiratory process is present, part of the HCO₃ change is compensation, so the ratio is recalculated against the expected compensated HCO₃. A patient baseline is a trend: a fall from a previously high HCO₃ may be loss of compensation rather than new acid.');
 
  // ---------- stage 5: Stewart ----------
@@ -322,7 +328,7 @@ function analyze(){
  if(I.phos.s==='entered'&&phos>1.45)R.find.push(`Hyperphosphatemia ${f1(phos,2)} mmol/L (acidifying)`);
  if(ok(lac)&&lac>2)R.find.push(`Lactate ${f1(lac)} mmol/L`);
  if(ok(bhb)&&bhb>=0.6)R.find.push(`Ketonemia: BHB ${f1(bhb,2)} mmol/L${bhb>=3?' (significant)':''}`);
- R.S.sw=sec('4. Stewart: strong ions and weak acids',tbl(sw),'In the Stewart model pH depends on PCO₂, the strong ion difference (SID) and total weak acids, mainly albumin and phosphate [8]. SIDa is the measured strong cations minus strong anions. SIDe is HCO₃ plus ionized weak acids (Figge equation [5]). The strong ion gap (SIG = SIDa − SIDe) estimates unmeasured anions. Total Mg is used here; ionized Mg is roughly 70% of total, so SIDa may be about 0.5 mEq/L high. The SIG is the difference of two large numbers, so read it by direction more than by exact value.');
+ R.S.sw=sec('5. Stewart: strong ions and weak acids',tbl(sw),'In the Stewart model pH depends on PCO₂, the strong ion difference (SID) and total weak acids, mainly albumin and phosphate [8]. SIDa is the measured strong cations minus strong anions. SIDe is HCO₃ plus ionized weak acids (Figge equation [5]). The strong ion gap (SIG = SIDa − SIDe) estimates unmeasured anions. Total Mg is used here; ionized Mg is roughly 70% of total, so SIDa may be about 0.5 mEq/L high. The SIG is the difference of two large numbers, so read it by direction more than by exact value.');
 
  // ---------- stage 6: Fencl ----------
  let fe='';const beI=v('be'),bet=$('bet').value;let BE=null,beL='';
@@ -340,7 +346,7 @@ function analyze(){
   fe+=r('Residual',sg(u),t+' Uncertainty about ±2 from inputs.',`${sg(BE)} − (${sg(sum)})`,Math.abs(u)>2?'bad':'');R.feRes=u;
   if(R.discord)fe+=r('Source note','',`Uses gas values only. If chemistry CO₂ is correct, the metabolic acid load is roughly ${f1(Math.abs(R.discord))} mEq/L larger.`,'');
  } else fe=na('Partitioning','Needs Na, Cl, albumin (or teaching mode) and a base excess or gas pH + HCO₃');
- R.S.fe=sec('5. Fencl-Stewart base excess partitioning',tbl(fe),'The standard base excess summarizes the whole metabolic derangement. The simplified Fencl-Stewart method [6,7] splits it into sodium (free water), chloride, albumin and measured anions; what is left over is attributed to unmeasured ions. A residual is an effect, not a diagnosis: compensation and measurement error also move it. The base excess must come from one coherent sample, so chemistry CO₂ is not mixed with gas pH.');
+ R.S.fe=sec('6. Fencl-Stewart base excess partitioning',tbl(fe),'The standard base excess summarizes the whole metabolic derangement. The simplified Fencl-Stewart method [6,7] splits it into sodium (free water), chloride, albumin and measured anions; what is left over is attributed to unmeasured ions. A residual is an effect, not a diagnosis: compensation and measurement error also move it. The base excess must come from one coherent sample, so chemistry CO₂ is not mixed with gas pH.');
 
  // ---------- stage 7: osmolar gap ----------
  let og='';const osm=v('osm'),glu=v('glu'),bun=v('bun'),et=v('etoh'),dv=+$('edv').value;R.osmGap=null;
@@ -350,7 +356,7 @@ function analyze(){
   if(!ok(et))og+=r('Ethanol','','Not entered: if ethanol is present, the gap is overstated','','bad');
   if(g>10)R.find.push(`Elevated osmolar gap ${f1(g)}`);
  } else og=na('Osmolar gap','Needs measured osmolality, Na, glucose and BUN');
- R.S.og=sec('6. Osmolar gap',tbl(og),'Reference ranges depend on the formula and laboratory; values from about −14 to +10 are commonly cited [12]. A normal gap does not exclude toxic alcohol ingestion, particularly late after exposure once parent alcohol is metabolized. Choose the ethanol divisor to match your reference method.');
+ R.S.og=sec('7. Osmolar gap',tbl(og),'Reference ranges depend on the formula and laboratory; values from about −14 to +10 are commonly cited [12]. A normal gap does not exclude toxic alcohol ingestion, particularly late after exposure once parent alcohol is metabolized. Choose the ethanol divisor to match your reference method.');
 
  // ---------- stage 8: DKA ----------
  let dk='';const dm=$('dm').value,uk=$('uk').value,S3={m:'Met',n:'Not met',u:'Unknown'};
@@ -366,7 +372,7 @@ function analyze(){
  dk+=r('Overall',ov,'2024 consensus criteria','');R.dka=ov;
  const ketoHi=(I.bhb.s==='entered'&&bhb>=1.5)||(I.bhb.s!=='entered'&&uk!==''&&+uk>=2);
  if(ketoHi&&c3!=='m'&&(R.proc.has('HAGMA')||c2==='m')){R.flags.push({t:'Ketonemia with elevated AG despite pH and HCO₃ above DKA thresholds: a concurrent alkalinizing process can mask ketoacidosis.'});R.concl.push('Ketonemia with AG elevation; acidosis threshold masked')}
- R.S.dk=sec('7. DKA criteria',tbl(dk),'The 2024 consensus requires hyperglycemia (≥ 200 mg/dL) or a history of diabetes, ketonemia (BHB ≥ 3.0 mmol/L) or ketonuria (≥ 2+), and acidosis (pH < 7.30 and/or bicarbonate < 18) [9]. Each item is met, not met or unknown. Mixed alkalinizing processes (vomiting, respiratory alkalosis) can keep pH and bicarbonate above thresholds despite ketoacidosis.');
+ R.S.dk=sec('8. DKA criteria',tbl(dk),'The 2024 consensus requires hyperglycemia (≥ 200 mg/dL) or a history of diabetes, ketonemia (BHB ≥ 3.0 mmol/L) or ketonuria (≥ 2+), and acidosis (pH < 7.30 and/or bicarbonate < 18) [9]. Each item is met, not met or unknown. Mixed alkalinizing processes (vomiting, respiratory alkalosis) can keep pH and bicarbonate above thresholds despite ketoacidosis.');
 
  // ---------- stage 9: interpretation object ----------
  if(R.proc.has('HAGMA')||R.proc.has('NAGMA')){const m=R.proc.get('MA');if(m){R.proc.delete('MA')}}
@@ -388,17 +394,17 @@ function analyze(){
  let dxh='';const keysDx=[...R.sup,...R.pos].filter(k=>DX[k]);if(ok(R.osmGap)&&R.osmGap>10)keysDx.push('OSM');
  for(const k of keysDx)dxh+=`<div class="dxh">${k==='OSM'?'Elevated osmolar gap':NAMES[k]}${R.pos.includes(k)?' (possible)':''}</div><ul class="dx">${DX[k].map(([t,s])=>`<li class="${R.hit.has(t)?'hit':''}">${s}${R.hit.has(t)?`<span class="why2">${R.hit.get(t)}</span>`:''}</li>`).join('')}</ul>`;
  if(R.proc.has('MA'))dxh+='<p class="note">Enter Na and Cl to separate gap from non-gap acidosis.</p>';
- R.S.dx=sec('8. Differential',dxh||'<p class="na">No process identified.</p>','A ✓ marks an item supported by a value you entered (BHB, lactate, osmolar gap, albumin, or the respiratory alkalosis plus AG pattern). Exposures and treatment phases (saline, DKA recovery) are listed but never marked, because they depend on history.');
+ R.S.dx=sec('9. Differential',dxh||'<p class="na">No process identified.</p>','A ✓ marks an item supported by a value you entered (BHB, lactate, osmolar gap, albumin, or the respiratory alkalosis plus AG pattern). Exposures and treatment phases (saline, DKA recovery) are listed but never marked, because they depend on history.');
 
  // note from the same object
  const ddT=[R.ddBase&&$('bcomp').checked&&R.ddBase.ratio!=null?`${f1(R.ddBase.ratio,2)} (baseline)`:'',R.ddPop?.ratio!=null?`${f1(R.ddPop.ratio,2)} (population)`:'',R.ddAdj&&R.ddAdj.some(x=>x!=null)?`${R.ddAdj.filter(x=>x!=null).map(x=>f1(x,2)).join(' to ')} (adjusted for resp comp)`:''].filter(Boolean).join(' / ')||'n/a';
  const sidT=ok(R.sida)?f1(R.sida):ok(R.simple)?`${f1(R.simple)} (Na + K − Cl)`:'n/a';
  const sigT=ok(R.sigRes)?`${f1(R.sigRes)} (after BHB)`:ok(R.sig)?f1(R.sig):ok(R.sigS)?`${f1(R.sigS)} (CMP estimate${R.sigSpA?`, phos assumed ${f1(I.phdef.v??3.5)}`:''})`:'n/a';
- const pgT=ok(R.gg)?`${f1(R.gg)} g/dL / ${f1(R.agr,2)}`:'n/a';
+ const ggT=ok(R.gg)?`${f1(R.gg)} g/dL${R.ggTag?` (${R.ggTag})`:''}`:'n/a',arT=ok(R.agr)?`${f1(R.agr,2)}${R.agTag?` (${R.agTag})`:''}`:'n/a';
  const hT=[ok(hg)?`${f1(hg)} gas`:'',ok(tc)?`${f1(tc)} BMP`:''].filter(Boolean).join(' / ')+(R.discord?' (discordant)':'');
- const brief=[R.sup.length?R.sup.map(k=>SH[k]).join(' + ')+'.':'',R.pos.length?'Possible '+R.pos.map(k=>SH[k]).join(', ')+'.':'',!R.sup.length&&!R.pos.length?R.head+'.':'',ok(bhb)&&bhb>=0.6?`BHB ${f1(bhb,2)}.`:'',R.discord?'Gas/BMP bicarb discordant; interpretation qualified.':'',ven?'Venous gas.':'',assumedL.length?`Assumed ${assumedL.join(', ')}${anyA?'; SIG conditional':''}.`:''].filter(Boolean).join(' ');
+ const brief=[R.sup.length?R.sup.map(k=>SH[k]).join(' + ')+'.':'',R.pos.length?'Possible '+R.pos.map(k=>SH[k]).join(', ')+'.':'',!R.sup.length&&!R.pos.length?R.head+'.':'',ok(bhb)&&bhb>=0.6?`BHB ${f1(bhb,2)}.`:'',R.discord?'Gas/BMP bicarb discordant; interpretation qualified.':'',ven&&gasOK?'Venous gas.':'',assumedL.length?`Assumed ${assumedL.join(', ')}${anyA?'; SIG conditional':''}.`:''].filter(Boolean).join(' ');
  const pcT=(()=>{const A=R.expAll||[];if(!gasOK){const e=A.find(x=>x.src==='BMP');return e?`${f1(e.lo)} to ${f1(e.hi)} (${e.m}, BMP; if primary metabolic)`:'n/a'}if(R.discord&&A.length===2)return A.map(e=>`${f1(e.lo)} to ${f1(e.hi)} (${e.m}, ${e.src})`).join(' / ');return R.expP?`${f1(R.expP.lo)} to ${f1(R.expP.hi)} (${R.expP.m})`:'n/a'})();
- R.note=`${demo?'DEMONSTRATION CASE, NOT PATIENT DATA\n':''}SID  ${sidT}\nSIG  ${sigT}${anyA&&ok(R.sig)?' (assumed inputs)':''}\nAG  ${ok(R.agUse)?`${f1(R.agUse)} (${R.agCorr?'albumin-corrected':'uncorrected'}${R.agSrc&&R.agSrc.startsWith('gas')?', gas HCO₃':''})`:'n/a'}\nGamma gap / A/G  ${pgT}\nDelta-Delta  ${ddT}\nPCO2 Actual  ${ok(pco2)?`${f1(pco2)} (${ven?'venous':'arterial'})`:'n/a'}\nPCO2 Calculated  ${pcT}\npH / HCO3  ${ok(ph)?`${f1(ph,3)} ${ven?'venous':'arterial'}`:'n/a'}; HCO3 ${hT||'n/a'}\n\nInterpretation: ${brief}`;
+ R.note=`${demo?'DEMONSTRATION CASE, NOT PATIENT DATA\n':''}SID  ${sidT}\nSIG  ${sigT}${anyA&&ok(R.sig)?' (assumed inputs)':''}\nAG  ${ok(R.agUse)?`${f1(R.agUse)} (${R.agCorr?'albumin-corrected':'uncorrected'}${R.agSrc&&R.agSrc.startsWith('gas')?', gas HCO₃':''})`:'n/a'}\nGamma gap  ${ggT}\nA/G ratio  ${arT}\nDelta-Delta  ${ddT}\nPCO2 Actual  ${ok(pco2)?`${f1(pco2)} (${ven?'venous':'arterial'})`:'n/a'}\nPCO2 Calculated  ${pcT}\npH / HCO3  ${ok(ph)?`${f1(ph,3)} ${ven?'venous':'arterial'}`:'n/a'}; HCO3 ${hT||'n/a'}\n\nInterpretation: ${brief}`;
  return R;
 }
 
@@ -410,7 +416,7 @@ function render(){
  const st=R.ven?'venous':'arterial';
  const top=`<div class="sum">${R.demo?'<div class="demo">Demonstration case: not patient data</div>':''}<h2>${R.head}</h2><div class="figs">${fig(f1(ph,3),`pH (${st})`,ok(ph)&&(ph<7.35||ph>7.45))}${fig(f1(pco2),`PCO₂ (${st})`,ok(pco2)&&(pco2<35||pco2>(R.ven?50:45)))}${fig(f1(R.agUse),R.agCorr?'AG, albumin-corrected':'AG, uncorrected',ok(R.agUse)&&R.agUse>(I2('aguln')))}${(()=>{const x=ok(R.sigRes)?R.sigRes:ok(R.sig)?R.sig:R.sigS,l=ok(R.sigRes)?'SIG after BHB':ok(R.sig)?'Strong ion gap':'SIG (CMP estimate)';return fig(f1(x),l,ok(R.sig)||ok(R.sigRes)?x>6:x>5)})()}</div><div class="cols"><div><h4>What can be concluded</h4>${R.concl.length?`<ul>${R.concl.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="na">Nothing definite from entered values.</p>'}</div><div><h4>What remains uncertain</h4>${R.unc.length?`<ul>${R.unc.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="na">No open questions flagged.</p>'}</div></div>${R.flags.length?`<ul class="flags">${R.flags.map(f=>`<li>${f.t}</li>`).join('')}</ul>`:''}</div>`;
  const note=`<section><h3>Note for ED course</h3><div class="note-out" id="note"></div><button type="button" id="cp" class="pri">Copy</button> <span id="cpm" class="note"></span></section>`;
- $('out').innerHTML=top+note+R.S.dq+R.S.pc+R.S.ag+R.S.sw+R.S.fe+R.S.og+R.S.dk+R.S.dx;
+ $('out').innerHTML=top+note+R.S.dq+R.S.pc+R.S.ag+R.S.pr+R.S.sw+R.S.fe+R.S.og+R.S.dk+R.S.dx;
  $('note').textContent=R.note;
  $('bar').innerHTML=`<a href="#out"></a>`;$('bar').firstChild.textContent=R.head;
 }
