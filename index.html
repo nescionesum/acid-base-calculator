@@ -83,7 +83,7 @@ footer{color:var(--grey);font-size:13px;border-top:2px solid var(--line);max-wid
 <header class="band">
   <div>
     <h1>Acid-Base Calculator</h1>
-    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 2.0, 27 Nov 2026.</p>
+    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 2.1, 27 Nov 2026.</p>
   </div>
   <div class="btns">
     <button type="button" id="ex">Load demonstration case</button>
@@ -98,6 +98,8 @@ footer{color:var(--grey);font-size:13px;border-top:2px solid var(--line);max-wid
       <label class="row" for="tog"><span>Gas and chemistry drawn together</span><select id="tog" class="wide"><option value="u">Unknown</option><option value="y">Yes</option><option value="n">No</option></select></label>
       <label class="row" for="aguln"><span>AG upper limit<i>your laboratory's range</i></span><input id="aguln" inputmode="decimal" value="12"><em>mEq/L</em></label>
       <label class="row" for="agref"><span>AG reference for delta</span><input id="agref" inputmode="decimal" value="12"><em>mEq/L</em></label>
+      <label class="row" for="ggh"><span>Gamma gap high<i>traditional 4.0; 3.1 in mortality cohorts</i></span><input id="ggh" inputmode="decimal" value="4.0"><em>g/dL</em></label>
+      <label class="row" for="agl"><span>A/G ratio low / high</span><input id="agl" inputmode="decimal" value="1.0"><input id="agh" inputmode="decimal" value="2.5"></label>
       <label class="chk" for="asm"><input type="checkbox" id="asm"><span>Use assumed normals for blank Stewart inputs (teaching mode)</span></label>
     </fieldset>
     <div id="fields"></div>
@@ -143,6 +145,7 @@ const F=[
  {id:'glu',g:'chem',l:'Glucose',u:['mg/dL','mmol/L']},
  {id:'bun',g:'chem',l:'BUN',u:['mg/dL','urea mmol/L']},
  {id:'alb',g:'st',l:'Albumin',u:['g/dL','g/L'],d:4.0},
+ {id:'tp',g:'st',l:'Total protein',u:['g/dL','g/L']},
  {id:'phos',g:'st',l:'Phosphate',u:['mg/dL','mmol/L'],d:3.4},
  {id:'ica',g:'st',l:'Ionized Ca',u:['mmol/L','mg/dL'],d:1.15},
  {id:'mg',g:'st',l:'Mg (total serum)',u:['mg/dL','mmol/L','mEq/L'],d:2.0},
@@ -156,8 +159,8 @@ const F=[
  {id:'balb',g:'base',l:'Albumin',u:['g/dL','g/L']}
 ];
 const FM=Object.fromEntries(F.map(f=>[f.id,f]));
-const CV={alb:[1,.1],balb:[1,.1],phos:[.3229,1],ica:[1,.2495],mg:[.4114,1,.5],lac:[1,.111],glu:[1,18.016],bun:[1,2.801],etoh:[1,4.607]};
-const LIM={ph:[6.5,8,''],pco2:[5,200,'mmHg'],hco3g:[1,70,'mEq/L'],be:[-40,40,'mEq/L'],na:[90,200,'mEq/L'],k:[1,10,'mEq/L'],cl:[50,150,'mEq/L'],tco2:[1,70,'mEq/L'],glu:[10,3000,'mg/dL'],bun:[1,300,'mg/dL'],alb:[.5,7,'g/dL'],phos:[.1,6,'mmol/L'],ica:[.3,3,'mmol/L'],mg:[.1,5,'mmol/L'],lac:[0,40,'mmol/L'],bhb:[0,25,'mmol/L'],osm:[200,500,'mOsm/kg'],etoh:[0,1500,'mg/dL'],bna:[90,200,'mEq/L'],bcl:[50,150,'mEq/L'],bhco3:[1,70,'mEq/L'],balb:[.5,7,'g/dL'],aguln:[0,40,'mEq/L'],agref:[0,30,'mEq/L']};
+const CV={alb:[1,.1],tp:[1,.1],balb:[1,.1],phos:[.3229,1],ica:[1,.2495],mg:[.4114,1,.5],lac:[1,.111],glu:[1,18.016],bun:[1,2.801],etoh:[1,4.607]};
+const LIM={tp:[2,15,'g/dL'],ggh:[1,10,'g/dL'],agl:[.1,5,''],agh:[.5,10,''],ph:[6.5,8,''],pco2:[5,200,'mmHg'],hco3g:[1,70,'mEq/L'],be:[-40,40,'mEq/L'],na:[90,200,'mEq/L'],k:[1,10,'mEq/L'],cl:[50,150,'mEq/L'],tco2:[1,70,'mEq/L'],glu:[10,3000,'mg/dL'],bun:[1,300,'mg/dL'],alb:[.5,7,'g/dL'],phos:[.1,6,'mmol/L'],ica:[.3,3,'mmol/L'],mg:[.1,5,'mmol/L'],lac:[0,40,'mmol/L'],bhb:[0,25,'mmol/L'],osm:[200,500,'mOsm/kg'],etoh:[0,1500,'mg/dL'],bna:[90,200,'mEq/L'],bcl:[50,150,'mEq/L'],bhco3:[1,70,'mEq/L'],balb:[.5,7,'g/dL'],aguln:[0,40,'mEq/L'],agref:[0,30,'mEq/L']};
 const G=[['gas','Blood gas',''],['chem','Chemistry (same panel)',''],['st','Stewart inputs','Blank fields are unavailable unless teaching mode is on. Lactate and BHB left blank are counted inside the strong ion gap.'],['osm','Osmolar gap (optional)',''],['base','Patient baseline (optional)','A prior steady-state panel. Shown as a trend; it affects interpretation only if you confirm it is comparable.']];
 $('fields').innerHTML=G.map(([g,t,nt])=>`<fieldset><legend>${t}</legend>${nt?`<p class="note">${nt}</p>`:''}${F.filter(f=>f.g===g).map(f=>`<label class="row" for="${f.id}"><span>${f.l}${f.d!==undefined?`<i>teaching default ${f.d} ${f.u[0]}</i>`:''}</span><input id="${f.id}" ${f.neg?'':'inputmode="decimal"'} type="text">${f.u.length>1?`<select id="${f.id}_u" data-prev="0" aria-label="${f.l} unit">${f.u.map((u,i)=>`<option value="${i}">${u}</option>`).join('')}</select>`:`<em>${f.u[0]}</em>`}</label>`).join('')}${g==='osm'?`<label class="row" for="edv"><span>Ethanol divisor</span><select id="edv" class="wide"><option value="3.7">3.7 (Purssell)</option><option value="4.6">4.6</option></select></label>`:''}${g==='gas'?`<label class="row" for="bet"><span>BE type</span><select id="bet" class="wide"><option value="s">Standard (BEecf)</option><option value="a">Actual blood BE</option><option value="u">Not specified</option></select></label>`:''}${g==='base'?`<label class="chk" for="bcomp"><input type="checkbox" id="bcomp"><span>Baseline is comparable (steady state; no intervening change in chronic conditions)</span></label>`:''}</fieldset>`).join('');
 
@@ -189,7 +192,7 @@ function analyze(){
  const asm=$('asm').checked,ven=$('samp').value==='v',tog=$('tog').value;
  const I={};const invalid=[];
  for(const f of F){let p=P(f.id);if(p.s==='invalid')invalid.push(`${f.l}: ${p.msg}`);if(p.s==='missing'&&asm&&f.d!==undefined)p={s:'assumed',v:f.d*(CV[f.id]||[1])[0]};I[f.id]=p;$(f.id).setAttribute('aria-invalid',p.s==='invalid')}
- for(const id of ['aguln','agref']){const p=P(id);I[id]=p;$(id).setAttribute('aria-invalid',p.s==='invalid');if(p.s==='invalid')invalid.push(`${id==='aguln'?'AG upper limit':'AG reference'}: ${p.msg}`)}
+ for(const id of ['aguln','agref','ggh','agl','agh']){const p=P(id);I[id]=p;$(id).setAttribute('aria-invalid',p.s==='invalid');if(p.s==='invalid')invalid.push(`${{aguln:'AG upper limit',agref:'AG reference',ggh:'Gamma gap cutoff',agl:'A/G low cutoff',agh:'A/G high cutoff'}[id]}: ${p.msg}`)}
  const v=id=>I[id].v,isA=id=>I[id].s==='assumed';
  const R={ven,tog,demo,invalid,proc:new Map(),concl:[],unc:[],flags:[],find:[],hit:new Map(),S:{}};
  const addP=(k,cert,basis)=>{const o=R.proc.get(k);if(!o||(o.cert==='possible'&&cert==='supported'))R.proc.set(k,{cert,basis});else if(o&&o.cert===cert&&basis&&!o.basis.includes(basis))o.basis+='; '+basis};
@@ -238,6 +241,11 @@ function analyze(){
    if(p==='RAlk'){const W=rlW(pco2);R.resp={k:'RAlk',ac:W.ac,ch:W.ch};let t,tone='';if(Hc<W.lo){t='HCO₃ below chronic expectation: suggests additional metabolic acidosis';addP('MA',ven?'possible':'supported','HCO₃ below respiratory alkalosis expectation');tone='bad'}else if(Hc>W.hi){t='HCO₃ above acute expectation: suggests additional metabolic alkalosis';addP('MAlk','supported','HCO₃ above acute respiratory expectation');tone='bad'}else{t='Compatible with respiratory alkalosis; chronicity unknown. Part of any HCO₃ fall may be compensatory';R.unc.push('Respiratory alkalosis: acute vs chronic needs history')}pc+=r('Expected HCO₃ [1]',`${f1(W.ac)} / ${f1(W.ch)}`,t,`Acute 24 − 0.2 × ${f1(40-pco2)}; chronic 24 − 0.4 to 0.5 × ${f1(40-pco2)}; measured ${f1(Hc)}`,tone)}
   }
  } else pc=na('Primary process','Needs pH, PCO₂ and a bicarbonate');
+ {const ex=H=>H<=24?{lo:1.5*H+6,hi:1.5*H+10,m:"Winter's"}:H>26?{lo:0.7*(H-24)+35,hi:0.7*(H-24)+45,m:'met alk rule'}:null;R.expAll=[];
+  if(ok(hg)){const e=ex(hg);if(e)R.expAll.push({...e,src:'gas'})}if(ok(tc)){const e=ex(tc);if(e)R.expAll.push({...e,src:'BMP'})}
+  const cmp=e=>!ok(pco2)?'':pco2<e.lo?`; measured ${f1(pco2)} is below`:pco2>e.hi?`; measured ${f1(pco2)} is above`:`; measured ${f1(pco2)} is within`;
+  if(!gasOK){const e=R.expAll.find(x=>x.src==='BMP');if(e)pc=r(`Expected PCO₂ from BMP CO₂ (${e.m})`,`${f1(e.lo)} to ${f1(e.hi)}`,'Conditional: applies only if this is a primary metabolic process. A low CO₂ alone can also be compensation for respiratory alkalosis; compare with a gas when available.',`${e.m==="Winter's"?`1.5 × ${f1(tc)} + 8 ± 2`:`0.7 × (${f1(tc)} − 24) + 40 ± 5`}`)+pc}
+  else if(R.discord&&R.expAll.length===2){const e=R.expAll[1];pc+=r(`Expected PCO₂ from BMP CO₂ (${e.m})`,`${f1(e.lo)} to ${f1(e.hi)}`,'Alternative range because gas and BMP bicarbonate disagree'+cmp(e)+(ven?' (venous)':''),`${e.m==="Winter's"?`1.5 × ${f1(tc)} + 8 ± 2`:`0.7 × (${f1(tc)} − 24) + 40 ± 5`}`)}}
  R.S.pc=sec('2. Primary process and compensation',tbl(pc),"Compensation rules (Winter's formula and the respiratory expectations) were derived from arterial samples [1,2]. A venous PCO₂ is nearly always higher than arterial, so a venous PCO₂ below the expected range still supports respiratory alkalosis, while a venous PCO₂ above it is only suggestive of respiratory acidosis. Compensation never fully normalizes pH and never generates an anion gap. Acute and chronic respiratory expectations are both shown because the numbers alone cannot establish duration.");
 
  // ---------- stage 4: anion gap and delta ----------
@@ -251,6 +259,7 @@ function analyze(){
   else{ag+=na('Albumin-corrected AG','Albumin not entered; AG may be underestimated if albumin is low');if(use<=uln)R.unc.push('AG may be falsely normal: albumin not entered')}
   const el=use>uln;ag+=r('AG vs laboratory limit',el?'Elevated':'Within limit',`Upper limit ${f1(uln)} (setting)`,'',el?'bad':'');
   if(el){addP('HAGMA','supported',`AG ${f1(use)} above ${f1(uln)}`)}
+
   const dd=(lab,dA,dH,wk)=>{if(dA<2)return{s:na(`Δ/Δ (${lab})`,`AG rise ${f1(dA)} is too small for delta analysis`),ratio:null};const okR=dH>=2,ratio=okR?dA/dH:null,gap=dA-dH;
    const t=!okR?'HCO₃ fall too small for a stable ratio; see delta gap':ratio<0.4?'Suggests an additional non-gap acidosis that predominates':ratio<0.8?'Suggests an additional non-gap metabolic acidosis':ratio<=1?'Consistent with AG acidosis; DKA commonly falls here':ratio<=2?'Consistent with AG acidosis; no additional metabolic process suggested':'Suggests an additional metabolic alkalosis or a high pre-existing HCO₃';
    let s=r(`Δ/Δ (${lab}) [4]`,okR?f1(ratio,2):'n/a',t,`ΔAG ${f1(dA)} / ΔHCO₃ ${f1(dH)}; ${wk}`,okR&&(ratio<0.8||ratio>2)?'bad':'');
@@ -273,6 +282,15 @@ function analyze(){
    if(comp){if(b.ratio!=null&&b.ratio<0.8)addP('NAGMA','possible','baseline delta-delta');if(b.ratio!=null&&b.ratio>2)addP('MAlk','possible','baseline delta-delta')}
    else R.unc.push('Baseline trend not applied (comparability not confirmed)')}
  } else ag=na('Anion gap','Needs Na, Cl and a bicarbonate');
+  {const tp=v('tp'),ggh=I.ggh.v??4,agl=I.agl.v??1,agh=I.agh.v??2.5;let gg=null;
+   if(ok(tp)&&I.alb.s==='entered'){if(tp<=alb){ag+=na('Gamma gap','Total protein must exceed albumin; check entries')}else{gg=tp-alb;const ar=alb/gg;R.gg=gg;R.agr=ar;
+    const gt=gg>=ggh?'Elevated: chronic infection (HIV, hepatitis C), monoclonal gammopathy or myeloma, autoimmune disease; specific but insensitive, so a normal value does not exclude these':gg>=3.1?'Above 3.1: associated with higher mortality in cohort data; nonspecific':gg<2?'Low (below about 2): low globulins, such as hypogammaglobulinemia or immunosuppression':'Within typical range (about 2 to 3.5)';
+    ag+=r('Gamma gap (globulin)',f1(gg),gt,`${f1(tp)} − ${f1(alb)} g/dL; high cutoff ${f1(ggh)} (setting)`,gg>=ggh||gg<2?'bad':'');
+    const at=ar<agl?'Low: albumin loss (nephrotic syndrome, protein-losing enteropathy, burns), reduced albumin synthesis (cirrhosis, malnutrition), or excess globulins (myeloma, chronic inflammation)':ar>agh?'High: low globulins (genetic immunodeficiency, CLL or other leukemia, immunosuppression) or hemoconcentration (dehydration)':'Within reference';
+    ag+=r('A/G ratio',f1(ar,2),at,`${f1(alb)} / ${f1(gg)}; reference ${f1(agl)} to ${f1(agh)} (setting; lab-specific)`,ar<agl||ar>agh?'bad':'');
+    if(gg>=ggh)R.find.push(`Gamma gap ${f1(gg)} g/dL (elevated)`);if(ar<agl)R.find.push(`A/G ratio ${f1(ar,2)} (low)`);if(ar>agh)R.find.push(`A/G ratio ${f1(ar,2)} (high)`);}}
+   else if(ok(tp))ag+=na('Gamma gap','Needs a measured albumin (teaching-mode albumin is not used)');
+   if(ok(R.agUse)&&R.agUse<3){const use=R.agUse;const pp=ok(gg)&&gg>=ggh;R.flags.push({t:`Low anion gap (${f1(use)}): consider ${pp?'paraprotein (cationic IgG myeloma; supported by the elevated gamma gap), ':'paraprotein (cationic IgG myeloma; check total protein), '}hypoalbuminemia, lithium toxicity, bromide or iodide interference with chloride, severe hypercalcemia or hypermagnesemia, or laboratory error.`});ag+=r('Low AG alert',f1(use),'Below 3: see causes in the summary','','bad')}}
  R.S.ag=sec('3. Anion gap and delta-delta',tbl(ag),'The AG uses Na, Cl and total CO₂ from the same chemistry panel [3]. Each 1 g/dL fall in albumin lowers the AG by about 2.5. Delta-delta compares the rise in AG with the fall in HCO₃ [4]; rigid cutoffs overcall mixed disorders, so results are worded as suggestions. When a respiratory process is present, part of the HCO₃ change is compensation, so the ratio is recalculated against the expected compensated HCO₃. A patient baseline is a trend: a fall from a previously high HCO₃ may be loss of compensation rather than new acid.');
 
  // ---------- stage 5: Stewart ----------
@@ -373,7 +391,8 @@ function analyze(){
  const sigT=ok(R.sigRes)?`${f1(R.sigRes)} (after BHB)`:ok(R.sig)?f1(R.sig):'n/a';
  const hT=[ok(hg)?`${f1(hg)} gas`:'',ok(tc)?`${f1(tc)} BMP`:''].filter(Boolean).join(' / ')+(R.discord?' (discordant)':'');
  const brief=[R.sup.length?R.sup.map(k=>SH[k]).join(' + ')+'.':'',R.pos.length?'Possible '+R.pos.map(k=>SH[k]).join(', ')+'.':'',!R.sup.length&&!R.pos.length?R.head+'.':'',ok(bhb)&&bhb>=0.6?`BHB ${f1(bhb,2)}.`:'',R.discord?'Gas/BMP bicarb discordant; interpretation qualified.':'',ven?'Venous gas.':'',assumedL.length?`Assumed ${assumedL.join(', ')}${anyA?'; SIG conditional':''}.`:''].filter(Boolean).join(' ');
- R.note=`${demo?'DEMONSTRATION CASE, NOT PATIENT DATA\n':''}SID  ${sidT}\nSIG  ${sigT}${anyA&&ok(R.sig)?' (assumed inputs)':''}\nAG  ${ok(R.agUse)?`${f1(R.agUse)} (${R.agCorr?'albumin-corrected':'uncorrected'}${R.agSrc&&R.agSrc.startsWith('gas')?', gas HCO₃':''})`:'n/a'}\nDelta-Delta  ${ddT}\nPCO2 Actual  ${ok(pco2)?`${f1(pco2)} (${ven?'venous':'arterial'})`:'n/a'}\nPCO2 Calculated  ${R.expP?`${f1(R.expP.lo)} to ${f1(R.expP.hi)} (${R.expP.m})`:'n/a'}\npH / HCO3  ${ok(ph)?`${f1(ph,3)} ${ven?'venous':'arterial'}`:'n/a'}; HCO3 ${hT||'n/a'}\n\nInterpretation: ${brief}`;
+ const pcT=(()=>{const A=R.expAll||[];if(!gasOK){const e=A.find(x=>x.src==='BMP');return e?`${f1(e.lo)} to ${f1(e.hi)} (${e.m}, BMP; if primary metabolic)`:'n/a'}if(R.discord&&A.length===2)return A.map(e=>`${f1(e.lo)} to ${f1(e.hi)} (${e.m}, ${e.src})`).join(' / ');return R.expP?`${f1(R.expP.lo)} to ${f1(R.expP.hi)} (${R.expP.m})`:'n/a'})();
+ R.note=`${demo?'DEMONSTRATION CASE, NOT PATIENT DATA\n':''}SID  ${sidT}\nSIG  ${sigT}${anyA&&ok(R.sig)?' (assumed inputs)':''}\nAG  ${ok(R.agUse)?`${f1(R.agUse)} (${R.agCorr?'albumin-corrected':'uncorrected'}${R.agSrc&&R.agSrc.startsWith('gas')?', gas HCO₃':''})`:'n/a'}\nDelta-Delta  ${ddT}\nPCO2 Actual  ${ok(pco2)?`${f1(pco2)} (${ven?'venous':'arterial'})`:'n/a'}\nPCO2 Calculated  ${pcT}\npH / HCO3  ${ok(ph)?`${f1(ph,3)} ${ven?'venous':'arterial'}`:'n/a'}; HCO3 ${hT||'n/a'}\n\nInterpretation: ${brief}`;
  return R;
 }
 

@@ -4,6 +4,6 @@ Single-page acid-base workup: traditional (Henderson-Hasselbalch, Winter's, anio
 
 - Runs entirely in the browser. Nothing entered is stored or transmitted.
 - Live page: https://nescionesum.github.io/acid-base-calculator/ (after GitHub Pages is enabled)
-- Version 2.0, 27 Nov 2026.
+- Version 2.1, 27 Nov 2026.
 
 Decision support for clinicians, not a validated diagnostic device.
