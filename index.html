@@ -83,7 +83,7 @@ footer{color:var(--grey);font-size:13px;border-top:2px solid var(--line);max-wid
 <header class="band">
   <div>
     <h1>Acid-Base Calculator</h1>
-    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 2.1, 27 Nov 2026.</p>
+    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 2.2, 28 Nov 2026.</p>
   </div>
   <div class="btns">
     <button type="button" id="ex">Load demonstration case</button>
@@ -100,6 +100,7 @@ footer{color:var(--grey);font-size:13px;border-top:2px solid var(--line);max-wid
       <label class="row" for="agref"><span>AG reference for delta</span><input id="agref" inputmode="decimal" value="12"><em>mEq/L</em></label>
       <label class="row" for="ggh"><span>Gamma gap high<i>traditional 4.0; 3.1 in mortality cohorts</i></span><input id="ggh" inputmode="decimal" value="4.0"><em>g/dL</em></label>
       <label class="row" for="agl"><span>A/G ratio low / high</span><input id="agl" inputmode="decimal" value="1.0"><input id="agh" inputmode="decimal" value="2.5"></label>
+      <label class="row" for="phdef"><span>Phosphate if not measured<i>for CMP SIG; adults about 3.5, children about 5.5</i></span><input id="phdef" inputmode="decimal" value="3.5"><em>mg/dL</em></label>
       <label class="chk" for="asm"><input type="checkbox" id="asm"><span>Use assumed normals for blank Stewart inputs (teaching mode)</span></label>
     </fieldset>
     <div id="fields"></div>
@@ -160,7 +161,7 @@ const F=[
 ];
 const FM=Object.fromEntries(F.map(f=>[f.id,f]));
 const CV={alb:[1,.1],tp:[1,.1],balb:[1,.1],phos:[.3229,1],ica:[1,.2495],mg:[.4114,1,.5],lac:[1,.111],glu:[1,18.016],bun:[1,2.801],etoh:[1,4.607]};
-const LIM={tp:[2,15,'g/dL'],ggh:[1,10,'g/dL'],agl:[.1,5,''],agh:[.5,10,''],ph:[6.5,8,''],pco2:[5,200,'mmHg'],hco3g:[1,70,'mEq/L'],be:[-40,40,'mEq/L'],na:[90,200,'mEq/L'],k:[1,10,'mEq/L'],cl:[50,150,'mEq/L'],tco2:[1,70,'mEq/L'],glu:[10,3000,'mg/dL'],bun:[1,300,'mg/dL'],alb:[.5,7,'g/dL'],phos:[.1,6,'mmol/L'],ica:[.3,3,'mmol/L'],mg:[.1,5,'mmol/L'],lac:[0,40,'mmol/L'],bhb:[0,25,'mmol/L'],osm:[200,500,'mOsm/kg'],etoh:[0,1500,'mg/dL'],bna:[90,200,'mEq/L'],bcl:[50,150,'mEq/L'],bhco3:[1,70,'mEq/L'],balb:[.5,7,'g/dL'],aguln:[0,40,'mEq/L'],agref:[0,30,'mEq/L']};
+const LIM={phdef:[1,12,'mg/dL'],tp:[2,15,'g/dL'],ggh:[1,10,'g/dL'],agl:[.1,5,''],agh:[.5,10,''],ph:[6.5,8,''],pco2:[5,200,'mmHg'],hco3g:[1,70,'mEq/L'],be:[-40,40,'mEq/L'],na:[90,200,'mEq/L'],k:[1,10,'mEq/L'],cl:[50,150,'mEq/L'],tco2:[1,70,'mEq/L'],glu:[10,3000,'mg/dL'],bun:[1,300,'mg/dL'],alb:[.5,7,'g/dL'],phos:[.1,6,'mmol/L'],ica:[.3,3,'mmol/L'],mg:[.1,5,'mmol/L'],lac:[0,40,'mmol/L'],bhb:[0,25,'mmol/L'],osm:[200,500,'mOsm/kg'],etoh:[0,1500,'mg/dL'],bna:[90,200,'mEq/L'],bcl:[50,150,'mEq/L'],bhco3:[1,70,'mEq/L'],balb:[.5,7,'g/dL'],aguln:[0,40,'mEq/L'],agref:[0,30,'mEq/L']};
 const G=[['gas','Blood gas',''],['chem','Chemistry (same panel)',''],['st','Stewart inputs','Blank fields are unavailable unless teaching mode is on. Lactate and BHB left blank are counted inside the strong ion gap.'],['osm','Osmolar gap (optional)',''],['base','Patient baseline (optional)','A prior steady-state panel. Shown as a trend; it affects interpretation only if you confirm it is comparable.']];
 $('fields').innerHTML=G.map(([g,t,nt])=>`<fieldset><legend>${t}</legend>${nt?`<p class="note">${nt}</p>`:''}${F.filter(f=>f.g===g).map(f=>`<label class="row" for="${f.id}"><span>${f.l}${f.d!==undefined?`<i>teaching default ${f.d} ${f.u[0]}</i>`:''}</span><input id="${f.id}" ${f.neg?'':'inputmode="decimal"'} type="text">${f.u.length>1?`<select id="${f.id}_u" data-prev="0" aria-label="${f.l} unit">${f.u.map((u,i)=>`<option value="${i}">${u}</option>`).join('')}</select>`:`<em>${f.u[0]}</em>`}</label>`).join('')}${g==='osm'?`<label class="row" for="edv"><span>Ethanol divisor</span><select id="edv" class="wide"><option value="3.7">3.7 (Purssell)</option><option value="4.6">4.6</option></select></label>`:''}${g==='gas'?`<label class="row" for="bet"><span>BE type</span><select id="bet" class="wide"><option value="s">Standard (BEecf)</option><option value="a">Actual blood BE</option><option value="u">Not specified</option></select></label>`:''}${g==='base'?`<label class="chk" for="bcomp"><input type="checkbox" id="bcomp"><span>Baseline is comparable (steady state; no intervening change in chronic conditions)</span></label>`:''}</fieldset>`).join('');
 
@@ -192,7 +193,7 @@ function analyze(){
  const asm=$('asm').checked,ven=$('samp').value==='v',tog=$('tog').value;
  const I={};const invalid=[];
  for(const f of F){let p=P(f.id);if(p.s==='invalid')invalid.push(`${f.l}: ${p.msg}`);if(p.s==='missing'&&asm&&f.d!==undefined)p={s:'assumed',v:f.d*(CV[f.id]||[1])[0]};I[f.id]=p;$(f.id).setAttribute('aria-invalid',p.s==='invalid')}
- for(const id of ['aguln','agref','ggh','agl','agh']){const p=P(id);I[id]=p;$(id).setAttribute('aria-invalid',p.s==='invalid');if(p.s==='invalid')invalid.push(`${{aguln:'AG upper limit',agref:'AG reference',ggh:'Gamma gap cutoff',agl:'A/G low cutoff',agh:'A/G high cutoff'}[id]}: ${p.msg}`)}
+ for(const id of ['aguln','agref','ggh','agl','agh','phdef']){const p=P(id);I[id]=p;$(id).setAttribute('aria-invalid',p.s==='invalid');if(p.s==='invalid')invalid.push(`${{aguln:'AG upper limit',agref:'AG reference',ggh:'Gamma gap cutoff',phdef:'Default phosphate',agl:'A/G low cutoff',agh:'A/G high cutoff'}[id]}: ${p.msg}`)}
  const v=id=>I[id].v,isA=id=>I[id].s==='assumed';
  const R={ven,tog,demo,invalid,proc:new Map(),concl:[],unc:[],flags:[],find:[],hit:new Map(),S:{}};
  const addP=(k,cert,basis)=>{const o=R.proc.get(k);if(!o||(o.cert==='possible'&&cert==='supported'))R.proc.set(k,{cert,basis});else if(o&&o.cert===cert&&basis&&!o.basis.includes(basis))o.basis+='; '+basis};
@@ -241,7 +242,7 @@ function analyze(){
    if(p==='RAlk'){const W=rlW(pco2);R.resp={k:'RAlk',ac:W.ac,ch:W.ch};let t,tone='';if(Hc<W.lo){t='HCO₃ below chronic expectation: suggests additional metabolic acidosis';addP('MA',ven?'possible':'supported','HCO₃ below respiratory alkalosis expectation');tone='bad'}else if(Hc>W.hi){t='HCO₃ above acute expectation: suggests additional metabolic alkalosis';addP('MAlk','supported','HCO₃ above acute respiratory expectation');tone='bad'}else{t='Compatible with respiratory alkalosis; chronicity unknown. Part of any HCO₃ fall may be compensatory';R.unc.push('Respiratory alkalosis: acute vs chronic needs history')}pc+=r('Expected HCO₃ [1]',`${f1(W.ac)} / ${f1(W.ch)}`,t,`Acute 24 − 0.2 × ${f1(40-pco2)}; chronic 24 − 0.4 to 0.5 × ${f1(40-pco2)}; measured ${f1(Hc)}`,tone)}
   }
  } else pc=na('Primary process','Needs pH, PCO₂ and a bicarbonate');
- {const ex=H=>H<=24?{lo:1.5*H+6,hi:1.5*H+10,m:"Winter's"}:H>26?{lo:0.7*(H-24)+35,hi:0.7*(H-24)+45,m:'met alk rule'}:null;R.expAll=[];
+ {const ex=H=>H<=26?{lo:1.5*H+6,hi:1.5*H+10,m:"Winter's"}:H>26?{lo:0.7*(H-24)+35,hi:0.7*(H-24)+45,m:'met alk rule'}:null;R.expAll=[];
   if(ok(hg)){const e=ex(hg);if(e)R.expAll.push({...e,src:'gas'})}if(ok(tc)){const e=ex(tc);if(e)R.expAll.push({...e,src:'BMP'})}
   const cmp=e=>!ok(pco2)?'':pco2<e.lo?`; measured ${f1(pco2)} is below`:pco2>e.hi?`; measured ${f1(pco2)} is above`:`; measured ${f1(pco2)} is within`;
   if(!gasOK){const e=R.expAll.find(x=>x.src==='BMP');if(e)pc=r(`Expected PCO₂ from BMP CO₂ (${e.m})`,`${f1(e.lo)} to ${f1(e.hi)}`,'Conditional: applies only if this is a primary metabolic process. A low CO₂ alone can also be compensation for respiratory alkalosis; compare with a gas when available.',`${e.m==="Winter's"?`1.5 × ${f1(tc)} + 8 ± 2`:`0.7 × (${f1(tc)} − 24) + 40 ± 5`}`)+pc}
@@ -313,6 +314,10 @@ function analyze(){
   if(ok(bhb)){R.sigRes=R.sig-bhb;sw+=r('Residual SIG after measured BHB',f1(R.sigRes),it(R.sigRes)+' Acetoacetate is not measured and remains inside this value.'+cond,`${f1(R.sig)} − ${f1(bhb,2)}`,R.sigRes>6||R.sigRes<-2?'bad':'')}
   if(R.discord)sw+=r('Source note','','SIDe uses gas HCO₃; with discordant bicarbonate the SIG is uncertain by about the size of the discordance','');
  } else sw+=na('SIG','Needs SIDa, pH, a bicarbonate, albumin and phosphate (or teaching mode)');
+ {const Hk=ok(tc)?tc:hg;R.sigS=null;if(ok(Na,K,Cl,Hk,alb)){const pA=!ok(phos),pm=ok(phos)?phos:(I.phdef.v??3.5)*0.3229,pu=ok(ph)?ph:7.4,aL=alb*10,As=aL*(0.123*pu-0.631)+pm*(0.309*pu-0.469),agk=Na+K-Cl-Hk,sub=(ok(lac)?lac:0)+(ok(bhb)?bhb:0);R.sigS=agk-As-sub;R.sigSpA=pA;
+  const it=x=>x<-2?'Negative: unmeasured cations or measurement error':x<=2?'Typical (about 0 to 2)':x<=5?'Mildly above typical':'Elevated: unmeasured anions likely';
+  sw+=r('SIG estimate from CMP (AG − A⁻) [5,8]',f1(R.sigS),it(R.sigS)+'. Excludes Ca and Mg, so it runs a few mEq/L below the full SIG.'+(pA?` Phosphate assumed ${f1(I.phdef.v??3.5)} mg/dL (each 1 mg/dL error moves this about 0.6).`:'')+(albA?' Albumin assumed.':''),`(${f1(Na)} + ${f1(K)} − ${f1(Cl)} − ${f1(Hk)}) − A⁻ ${f1(As)}${ok(ph)?` (Figge at pH ${f1(ph,3)})`:' (Figge at pH 7.4 ≈ 2.8 × albumin g/dL + 0.6 × phosphate mg/dL)'}${sub?` − ${f1(sub,2)} (measured lactate/BHB)`:''}`,R.sigS>5||R.sigS<-2?'bad':'')}
+  else if(!ok(R.sig))sw+=na('SIG estimate from CMP','Needs Na, K, Cl, CO₂ and albumin')}
  if(I.alb.s==='entered'&&alb<3.5)R.find.push(`Hypoalbuminemia ${f1(alb)} g/dL (alkalinizing)`);
  if(I.phos.s==='entered'&&phos>1.45)R.find.push(`Hyperphosphatemia ${f1(phos,2)} mmol/L (acidifying)`);
  if(ok(lac)&&lac>2)R.find.push(`Lactate ${f1(lac)} mmol/L`);
@@ -388,11 +393,12 @@ function analyze(){
  // note from the same object
  const ddT=[R.ddBase&&$('bcomp').checked&&R.ddBase.ratio!=null?`${f1(R.ddBase.ratio,2)} (baseline)`:'',R.ddPop?.ratio!=null?`${f1(R.ddPop.ratio,2)} (population)`:'',R.ddAdj&&R.ddAdj.some(x=>x!=null)?`${R.ddAdj.filter(x=>x!=null).map(x=>f1(x,2)).join(' to ')} (adjusted for resp comp)`:''].filter(Boolean).join(' / ')||'n/a';
  const sidT=ok(R.sida)?f1(R.sida):ok(R.simple)?`${f1(R.simple)} (Na + K − Cl)`:'n/a';
- const sigT=ok(R.sigRes)?`${f1(R.sigRes)} (after BHB)`:ok(R.sig)?f1(R.sig):'n/a';
+ const sigT=ok(R.sigRes)?`${f1(R.sigRes)} (after BHB)`:ok(R.sig)?f1(R.sig):ok(R.sigS)?`${f1(R.sigS)} (CMP estimate${R.sigSpA?`, phos assumed ${f1(I.phdef.v??3.5)}`:''})`:'n/a';
+ const pgT=ok(R.gg)?`${f1(R.gg)} g/dL / ${f1(R.agr,2)}`:'n/a';
  const hT=[ok(hg)?`${f1(hg)} gas`:'',ok(tc)?`${f1(tc)} BMP`:''].filter(Boolean).join(' / ')+(R.discord?' (discordant)':'');
  const brief=[R.sup.length?R.sup.map(k=>SH[k]).join(' + ')+'.':'',R.pos.length?'Possible '+R.pos.map(k=>SH[k]).join(', ')+'.':'',!R.sup.length&&!R.pos.length?R.head+'.':'',ok(bhb)&&bhb>=0.6?`BHB ${f1(bhb,2)}.`:'',R.discord?'Gas/BMP bicarb discordant; interpretation qualified.':'',ven?'Venous gas.':'',assumedL.length?`Assumed ${assumedL.join(', ')}${anyA?'; SIG conditional':''}.`:''].filter(Boolean).join(' ');
  const pcT=(()=>{const A=R.expAll||[];if(!gasOK){const e=A.find(x=>x.src==='BMP');return e?`${f1(e.lo)} to ${f1(e.hi)} (${e.m}, BMP; if primary metabolic)`:'n/a'}if(R.discord&&A.length===2)return A.map(e=>`${f1(e.lo)} to ${f1(e.hi)} (${e.m}, ${e.src})`).join(' / ');return R.expP?`${f1(R.expP.lo)} to ${f1(R.expP.hi)} (${R.expP.m})`:'n/a'})();
- R.note=`${demo?'DEMONSTRATION CASE, NOT PATIENT DATA\n':''}SID  ${sidT}\nSIG  ${sigT}${anyA&&ok(R.sig)?' (assumed inputs)':''}\nAG  ${ok(R.agUse)?`${f1(R.agUse)} (${R.agCorr?'albumin-corrected':'uncorrected'}${R.agSrc&&R.agSrc.startsWith('gas')?', gas HCO₃':''})`:'n/a'}\nDelta-Delta  ${ddT}\nPCO2 Actual  ${ok(pco2)?`${f1(pco2)} (${ven?'venous':'arterial'})`:'n/a'}\nPCO2 Calculated  ${pcT}\npH / HCO3  ${ok(ph)?`${f1(ph,3)} ${ven?'venous':'arterial'}`:'n/a'}; HCO3 ${hT||'n/a'}\n\nInterpretation: ${brief}`;
+ R.note=`${demo?'DEMONSTRATION CASE, NOT PATIENT DATA\n':''}SID  ${sidT}\nSIG  ${sigT}${anyA&&ok(R.sig)?' (assumed inputs)':''}\nAG  ${ok(R.agUse)?`${f1(R.agUse)} (${R.agCorr?'albumin-corrected':'uncorrected'}${R.agSrc&&R.agSrc.startsWith('gas')?', gas HCO₃':''})`:'n/a'}\nGamma gap / A/G  ${pgT}\nDelta-Delta  ${ddT}\nPCO2 Actual  ${ok(pco2)?`${f1(pco2)} (${ven?'venous':'arterial'})`:'n/a'}\nPCO2 Calculated  ${pcT}\npH / HCO3  ${ok(ph)?`${f1(ph,3)} ${ven?'venous':'arterial'}`:'n/a'}; HCO3 ${hT||'n/a'}\n\nInterpretation: ${brief}`;
  return R;
 }
 
@@ -402,7 +408,7 @@ function render(){
  if(!anyInput){$('out').innerHTML='<p class="empty">Enter a blood gas and a chemistry panel. Results build as you type, with every step of the arithmetic shown.</p>';$('bar').textContent='';return}
  const fig=(v,l,b)=>`<div class="fig1"><b class="${b?'bad':''}">${v}</b><small>${l}</small></div>`;
  const st=R.ven?'venous':'arterial';
- const top=`<div class="sum">${R.demo?'<div class="demo">Demonstration case: not patient data</div>':''}<h2>${R.head}</h2><div class="figs">${fig(f1(ph,3),`pH (${st})`,ok(ph)&&(ph<7.35||ph>7.45))}${fig(f1(pco2),`PCO₂ (${st})`,ok(pco2)&&(pco2<35||pco2>(R.ven?50:45)))}${fig(f1(R.agUse),R.agCorr?'AG, albumin-corrected':'AG, uncorrected',ok(R.agUse)&&R.agUse>(I2('aguln')))}${fig(f1(ok(R.sigRes)?R.sigRes:R.sig),ok(R.sigRes)?'SIG after BHB':'Strong ion gap',(ok(R.sigRes)?R.sigRes:R.sig)>6)}</div><div class="cols"><div><h4>What can be concluded</h4>${R.concl.length?`<ul>${R.concl.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="na">Nothing definite from entered values.</p>'}</div><div><h4>What remains uncertain</h4>${R.unc.length?`<ul>${R.unc.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="na">No open questions flagged.</p>'}</div></div>${R.flags.length?`<ul class="flags">${R.flags.map(f=>`<li>${f.t}</li>`).join('')}</ul>`:''}</div>`;
+ const top=`<div class="sum">${R.demo?'<div class="demo">Demonstration case: not patient data</div>':''}<h2>${R.head}</h2><div class="figs">${fig(f1(ph,3),`pH (${st})`,ok(ph)&&(ph<7.35||ph>7.45))}${fig(f1(pco2),`PCO₂ (${st})`,ok(pco2)&&(pco2<35||pco2>(R.ven?50:45)))}${fig(f1(R.agUse),R.agCorr?'AG, albumin-corrected':'AG, uncorrected',ok(R.agUse)&&R.agUse>(I2('aguln')))}${(()=>{const x=ok(R.sigRes)?R.sigRes:ok(R.sig)?R.sig:R.sigS,l=ok(R.sigRes)?'SIG after BHB':ok(R.sig)?'Strong ion gap':'SIG (CMP estimate)';return fig(f1(x),l,ok(R.sig)||ok(R.sigRes)?x>6:x>5)})()}</div><div class="cols"><div><h4>What can be concluded</h4>${R.concl.length?`<ul>${R.concl.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="na">Nothing definite from entered values.</p>'}</div><div><h4>What remains uncertain</h4>${R.unc.length?`<ul>${R.unc.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="na">No open questions flagged.</p>'}</div></div>${R.flags.length?`<ul class="flags">${R.flags.map(f=>`<li>${f.t}</li>`).join('')}</ul>`:''}</div>`;
  const note=`<section><h3>Note for ED course</h3><div class="note-out" id="note"></div><button type="button" id="cp" class="pri">Copy</button> <span id="cpm" class="note"></span></section>`;
  $('out').innerHTML=top+note+R.S.dq+R.S.pc+R.S.ag+R.S.sw+R.S.fe+R.S.og+R.S.dk+R.S.dx;
  $('note').textContent=R.note;
