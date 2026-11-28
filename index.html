@@ -61,7 +61,7 @@ td.n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-sp
 td:first-child{width:30%}
 .w{font-size:13px;color:var(--grey);margin-top:3px;overflow-wrap:anywhere}
 .na{color:var(--grey);font-style:italic}
-details.bex{margin:6px 0 4px}details.bex p{margin:6px 0}details.why{margin-top:8px;font-size:14px;color:var(--grey)}details.why summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:32px}
+details.dxbox{margin:8px 0 4px;color:var(--ink)}details.dxbox p,details.dxbox li{margin:5px 0}details.dxbox ul{padding-left:18px;margin:4px 0}details.bex{margin:6px 0 4px}details.bex p{margin:6px 0}details.why{margin-top:8px;font-size:14px;color:var(--grey)}details.why summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:32px}
 ul.dx{margin:6px 0 0;padding:0;list-style:none}ul.dx li{margin:4px 0;padding-left:1.6em;text-indent:-1.6em}ul.dx li::before{content:"•";display:inline-block;width:1.6em;text-indent:0;color:var(--grey)}
 ul.dx li.hit{font-weight:700;color:var(--red)}ul.dx li.hit::before{content:"✓";font-weight:800;color:var(--red)}
 .why2{display:inline-block;margin-left:6px;padding:0 6px;font-size:13px;font-weight:600;border:1px solid var(--red);text-indent:0}
@@ -81,7 +81,7 @@ footer .credit{color:var(--ink);font-weight:600;margin-top:10px}footer{color:var
 <header class="band">
   <div>
     <h1>Acid-Base Calculator</h1>
-    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 3.0, 28 Nov 2026.</p>
+    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 3.1, 28 Nov 2026.</p>
   </div>
   <div class="btns">
     <button type="button" id="ex">Load demonstration case</button>
@@ -128,6 +128,10 @@ footer .credit{color:var(--ink);font-weight:600;margin-top:10px}footer{color:var
     <li>Hoffman RS, et al. Osmol gaps revisited: normal values and limitations. J Toxicol Clin Toxicol. 1993;31:81-93. <a href="https://pubmed.ncbi.nlm.nih.gov/8433417/">PubMed</a></li>
     <li>Juraschek SP, Moliterno AR, Checkley W, Miller ER. The gamma gap and all-cause mortality. PLoS One. 2015;10:e0143494. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4668045/">PMC</a></li>
     <li>MedlinePlus. Total protein and albumin/globulin (A/G) ratio. <a href="https://medlineplus.gov/lab-tests/total-protein-and-albumin-globulin-a-g-ratio">MedlinePlus</a></li>
+    <li>Jung B, Jabaudon M, De Jong A, et al. Sodium bicarbonate for severe metabolic acidemia and acute kidney injury: the BICARICU-2 randomized clinical trial. JAMA. 2025;334:2000-10. <a href="https://pubmed.ncbi.nlm.nih.gov/41159812/">PubMed</a></li>
+    <li>Jaber S, et al. Sodium bicarbonate therapy for patients with severe metabolic acidaemia in the intensive care unit (BICAR-ICU). Lancet. 2018;392:31-40. <a href="https://pubmed.ncbi.nlm.nih.gov/29910040/">PubMed</a></li>
+    <li>Evans L, et al. Surviving Sepsis Campaign: international guidelines for management of sepsis and septic shock 2021. Crit Care Med. 2021;49:e1063-e1143. <a href="https://pubmed.ncbi.nlm.nih.gov/34605781/">PubMed</a></li>
+    <li>Mehta AN, Emmett JB, Emmett M. GOLD MARK: an anion gap mnemonic for the 21st century. Lancet. 2008;372:892. <a href="https://pubmed.ncbi.nlm.nih.gov/18790311/">PubMed</a></li>
   </ol>
   <p>Decision support for clinicians, not a validated diagnostic device. Verify against your laboratory's reference ranges and the clinical picture.</p>
   <p class="credit">Created by Dr. Vamsi Balakrishnan, MD</p>
@@ -189,6 +193,7 @@ const DX={
  OSM:[['tox','Toxic alcohols: methanol, ethylene glycol, isopropanol (no AG), propylene glycol'],['','Unmeasured ethanol'],['','Mannitol, glycerol, contrast'],['','Mild rise: DKA, lactic acidosis, AKI']]
 };
 let demo=false;
+const HAGBOX=`<details class="why dxbox"><summary>Mnemonics for residents</summary><p><b>GOLDMARK</b> [18]: <b>G</b>lycols (ethylene, propylene); <b>O</b>xoproline (5-oxoproline, chronic acetaminophen); <b>L</b>-lactate; <b>D</b>-lactate; <b>M</b>ethanol; <b>A</b>spirin; <b>R</b>enal failure, rhabdomyolysis; <b>K</b>etoacidosis.</p><p><b>CAT MUDPILES</b>: <b>C</b>yanide, carbon monoxide, colchicine; <b>A</b>lcoholic ketoacidosis, acetaminophen (large doses); <b>T</b>oluene; <b>M</b>ethanol, metformin; <b>U</b>remia (usually advanced kidney failure, roughly GFR below 20 to 30); <b>D</b>iabetic, alcoholic and starvation ketoacidosis, D-lactate; <b>P</b>ropylene glycol, paraldehyde, pyroglutamic acid; <b>I</b>soniazid, iron, inhalants (CO, cyanide, toluene); <b>L</b>-lactic acidosis; <b>E</b>thylene glycol, diethylene glycol and other toxic alcohols (ethanol acts through alcoholic ketoacidosis or lactate, not directly); <b>S</b>alicylates, sympathomimetics.</p></details><details class="why dxbox"><summary>When to consider sodium bicarbonate</summary><p>Treat the cause first. Bicarbonate buffers pH but has not been shown to improve survival in most HAGMA.</p><ul><li><b>Severe acidemia with AKI:</b> pH ≤ 7.20 with KDIGO stage 2 to 3 AKI. In BICARICU-2, bicarbonate targeting pH ≥ 7.30 did not change 90-day mortality (62.1% vs 61.7%) but reduced kidney replacement therapy (35% vs 50%) [15]. The earlier BICAR-ICU AKI subgroup benefit [16] was not confirmed. Reasonable when avoiding or delaying dialysis matters.</li><li><b>Shock and lactic acidosis:</b> Surviving Sepsis 2021 suggests against bicarbonate to improve hemodynamics or reduce vasopressors in hypoperfusion lactic acidemia; it suggests bicarbonate only for pH ≤ 7.2 with AKIN 2 to 3, a recommendation that predates BICARICU-2 [17]. A threshold of pH below 7.1 is common practice, not a guideline.</li><li><b>DKA:</b> routine bicarbonate is not recommended; consider only with pH below 7.0 [9]. Life-threatening hyperkalemia with hemodynamic instability is a judgment-based exception outside the consensus. The non-gap acidosis of DKA recovery usually resolves on its own; bicarbonate is not routinely recommended for it.</li><li><b>Salicylate poisoning:</b> standard care. Alkalinize serum and urine to enhance elimination; avoid hypokalemia, which limits urinary alkalinization.</li><li><b>Toxic alcohols (methanol, ethylene glycol):</b> commonly used as an adjunct to fomepizole and dialysis in severe acidemia.</li></ul></details>`;
 
 function analyze(){
  const asm=$('asm').checked,ven=$('samp').value==='v',tog=$('tog').value;
@@ -396,7 +401,7 @@ function analyze(){
  if(R.proc.has('RAlk')&&R.proc.get('HAGMA')?.cert==='supported')R.hit.set('sal','resp alk + AG pattern');
  if(I.alb.s==='entered'&&alb<3.5)R.hit.set('alb',`albumin ${f1(alb)}`);
  let dxh='';const keysDx=[...R.sup,...R.pos].filter(k=>DX[k]);if(ok(R.osmGap)&&R.osmGap>10)keysDx.push('OSM');
- for(const k of keysDx)dxh+=`<div class="dxh">${k==='OSM'?'Elevated osmolar gap':NAMES[k]}${R.pos.includes(k)?' (possible)':''}</div><ul class="dx">${DX[k].map(([t,s])=>`<li class="${R.hit.has(t)?'hit':''}">${s}${R.hit.has(t)?`<span class="why2">${R.hit.get(t)}</span>`:''}</li>`).join('')}</ul>`;
+ for(const k of keysDx)dxh+=`<div class="dxh">${k==='OSM'?'Elevated osmolar gap':NAMES[k]}${R.pos.includes(k)?' (possible)':''}</div><ul class="dx">${DX[k].map(([t,s])=>`<li class="${R.hit.has(t)?'hit':''}">${s}${R.hit.has(t)?`<span class="why2">${R.hit.get(t)}</span>`:''}</li>`).join('')}</ul>${k==='HAGMA'?HAGBOX:''}`;
  if(R.proc.has('MA')&&!ok(Na,Cl))dxh+='<p class="note">Enter Na and Cl to separate gap from non-gap acidosis.</p>';
  R.S.dx=sec('9. Differential',dxh||'<p class="na">No process identified.</p>','A ✓ marks an item supported by a value you entered (BHB, lactate, osmolar gap, albumin, or the respiratory alkalosis plus AG pattern). Exposures and treatment phases (saline, DKA recovery) are listed but never marked, because they depend on history.');
 
