@@ -20,7 +20,7 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 Archivo,system-ui,"Segoe UI",Roboto,Arial,
 header p{margin:6px 0 0;color:var(--grey);max-width:62ch}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 button{font:600 15px Archivo,system-ui,"Segoe UI",Roboto,Arial,sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-button.pri{background:var(--ink);color:var(--bg)}
+select.exsel{width:auto;min-width:240px;font:600 15px Archivo,system-ui,"Segoe UI",Roboto,Arial,sans-serif;border:2px solid var(--line)}button.pri{background:var(--ink);color:var(--bg)}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(20px,3vw,48px);padding-top:0;max-width:1400px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
@@ -38,7 +38,7 @@ input{text-align:right;font-variant-numeric:tabular-nums}
 input[aria-invalid=true]{border:2px solid var(--red);background:light-dark(#fff0f2,#2a0e12)}
 select{font-size:14px}
 .empty{padding:40px 0;color:var(--grey);font-size:18px;max-width:46ch}
-.demo{background:var(--amber);color:var(--bg);font-weight:800;padding:8px 12px;margin-bottom:10px;letter-spacing:.02em}
+.demo .demot{display:block;font-weight:500;margin-top:4px;letter-spacing:0}.demo{background:var(--amber);color:var(--bg);font-weight:800;padding:8px 12px;margin-bottom:10px;letter-spacing:.02em}
 .sum{border-top:8px solid var(--line);padding-top:12px}
 .sum h2{font:800 clamp(26px,3.6vw,40px)/1.08 Archivo,system-ui,"Segoe UI",Roboto,Arial,sans-serif;font-stretch:105%;margin:0 0 14px;text-wrap:balance}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));border-top:2px solid var(--line);border-bottom:2px solid var(--line)}
@@ -81,10 +81,10 @@ footer .credit{color:var(--ink);font-weight:600;margin-top:10px}footer{color:var
 <header class="band">
   <div>
     <h1>Acid-Base Calculator</h1>
-    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 3.1, 28 Nov 2026.</p>
+    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 3.2, 28 Nov 2026.</p>
   </div>
   <div class="btns">
-    <button type="button" id="ex">Load demonstration case</button>
+    <select id="exsel" aria-label="Load demonstration case" class="exsel"><option value="">Load demonstration case…</option></select>
     <button type="button" id="clr" class="pri">Clear</button>
   </div>
 </header>
@@ -413,7 +413,7 @@ function analyze(){
  const hT=[ok(hg)?`${f1(hg)} gas`:'',ok(tc)?`${f1(tc)} BMP`:''].filter(Boolean).join(' / ')+(R.discord?' (discordant)':'');
  const brief=[R.sup.length?R.sup.map(k=>SH[k]).join(' + ')+'.':'',R.pos.length?'Possible '+R.pos.map(k=>SH[k]).join(', ')+'.':'',!R.sup.length&&!R.pos.length?R.head+'.':'',ok(bhb)&&bhb>=0.6?`BHB ${f1(bhb,2)}.`:'',R.discord?'Gas/BMP bicarb discordant; interpretation qualified.':'',ven&&gasOK?'Venous gas.':'',assumedL.length?`Assumed ${assumedL.join(', ')}${anyA?'; SIG conditional':''}.`:''].filter(Boolean).join(' ');
  const pcT=(()=>{const A=R.expAll||[];if(!gasOK){const e=A.find(x=>x.src==='BMP');return e?`${f1(e.lo)} to ${f1(e.hi)} (${e.m}, BMP; if primary metabolic)`:'n/a'}if(R.discord&&A.length===2)return A.map(e=>`${f1(e.lo)} to ${f1(e.hi)} (${e.m}, ${e.src})`).join(' / ');return R.expP?`${f1(R.expP.lo)} to ${f1(R.expP.hi)} (${R.expP.m})`:'n/a'})();
- R.note=`${demo?'DEMONSTRATION CASE, NOT PATIENT DATA\n':''}SID  ${sidT}\nSIG  ${sigT}${anyA&&ok(R.sig)?' (assumed inputs)':''}\nAG  ${ok(R.agUse)?`${f1(R.agUse)} (${R.agCorr?'albumin-corrected':'uncorrected'}${R.agSrc&&R.agSrc.startsWith('gas')?', gas HCO₃':''})`:'n/a'}\nGamma gap  ${ggT}\nA/G ratio  ${arT}\nDelta-Delta  ${ddT}\nPCO2 Actual  ${ok(pco2)?`${f1(pco2)} (${ven?'venous':'arterial'})`:'n/a'}\nPCO2 Calculated  ${pcT}\npH / HCO3  ${ok(ph)?`${f1(ph,3)} ${ven?'venous':'arterial'}`:'n/a'}; HCO3 ${hT||'n/a'}\n\nInterpretation: ${brief}`;
+ R.note=`${demo?`DEMONSTRATION CASE, NOT PATIENT DATA${demoCase?': '+demoCase.name:''}\n`:''}SID  ${sidT}\nSIG  ${sigT}${anyA&&ok(R.sig)?' (assumed inputs)':''}\nAG  ${ok(R.agUse)?`${f1(R.agUse)} (${R.agCorr?'albumin-corrected':'uncorrected'}${R.agSrc&&R.agSrc.startsWith('gas')?', gas HCO₃':''})`:'n/a'}\nGamma gap  ${ggT}\nA/G ratio  ${arT}\nDelta-Delta  ${ddT}\nPCO2 Actual  ${ok(pco2)?`${f1(pco2)} (${ven?'venous':'arterial'})`:'n/a'}\nPCO2 Calculated  ${pcT}\npH / HCO3  ${ok(ph)?`${f1(ph,3)} ${ven?'venous':'arterial'}`:'n/a'}; HCO3 ${hT||'n/a'}\n\nInterpretation: ${brief}`;
  R.note=R.note.replace(/−/g,'-').replace(/–/g,'-').replace(/₂/g,'2').replace(/₃/g,'3').replace(/⁻/g,'-').replace(/Δ/g,'delta ').replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/±/g,'+/-').replace(/β/g,'beta').replace(/×/g,'x').replace(/’/g,"'");
  return R;
 }
@@ -424,18 +424,28 @@ function render(){
  if(!anyInput){$('out').innerHTML='<p class="empty">Enter a blood gas and a chemistry panel. Results build as you type, with every step of the arithmetic shown.</p>';$('bar').textContent='';return}
  const fig=(v,l,b)=>`<div class="fig1"><b class="${b?'bad':''}">${v}</b><small>${l}</small></div>`;
  const st=R.ven?'venous':'arterial';
- const top=`<div class="sum">${R.demo?'<div class="demo">Demonstration case: not patient data</div>':''}<h2>${R.head}</h2><div class="figs">${fig(f1(ph,3),`pH (${st})`,ok(ph)&&(R.ven?(ph<7.35||ph>=7.42):(ph<7.35||ph>7.45)))}${fig(f1(pco2),`PCO₂ (${st})`,ok(pco2)&&(pco2<(R.ven?40:35)||pco2>(R.ven?50:45)))}${fig(f1(R.agUse),R.agCorr?'AG, albumin-corrected':'AG, uncorrected',ok(R.agUse)&&R.agUse>(I2('aguln')))}${(()=>{const x=ok(R.sigRes)?R.sigRes:ok(R.sig)?R.sig:R.sigS,l=ok(R.sigRes)?'SIG after BHB':ok(R.sig)?'Strong ion gap':R.sigSsub?'SIG (CMP estimate, after lactate/BHB)':'SIG (CMP estimate)';return fig(f1(x),l,ok(R.sig)||ok(R.sigRes)?(x>6||x<-2):(x>2||x<-6))})()}</div><div class="cols"><div><h4>What can be concluded</h4>${R.concl.length?`<ul>${R.concl.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="na">Nothing definite from entered values.</p>'}</div><div><h4>What remains uncertain</h4>${R.unc.length?`<ul>${R.unc.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="na">No open questions flagged.</p>'}</div></div>${R.flags.length?`<ul class="flags">${R.flags.map(f=>`<li>${f.t}</li>`).join('')}</ul>`:''}</div>`;
+ const top=`<div class="sum">${R.demo?`<div class="demo">Demonstration case: not patient data${demoCase?`<span class="demot"><b>${demoCase.name}.</b> ${demoCase.teach}</span>`:''}</div>`:''}<h2>${R.head}</h2><div class="figs">${fig(f1(ph,3),`pH (${st})`,ok(ph)&&(R.ven?(ph<7.35||ph>=7.42):(ph<7.35||ph>7.45)))}${fig(f1(pco2),`PCO₂ (${st})`,ok(pco2)&&(pco2<(R.ven?40:35)||pco2>(R.ven?50:45)))}${fig(f1(R.agUse),R.agCorr?'AG, albumin-corrected':'AG, uncorrected',ok(R.agUse)&&R.agUse>(I2('aguln')))}${(()=>{const x=ok(R.sigRes)?R.sigRes:ok(R.sig)?R.sig:R.sigS,l=ok(R.sigRes)?'SIG after BHB':ok(R.sig)?'Strong ion gap':R.sigSsub?'SIG (CMP estimate, after lactate/BHB)':'SIG (CMP estimate)';return fig(f1(x),l,ok(R.sig)||ok(R.sigRes)?(x>6||x<-2):(x>2||x<-6))})()}</div><div class="cols"><div><h4>What can be concluded</h4>${R.concl.length?`<ul>${R.concl.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="na">Nothing definite from entered values.</p>'}</div><div><h4>What remains uncertain</h4>${R.unc.length?`<ul>${R.unc.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="na">No open questions flagged.</p>'}</div></div>${R.flags.length?`<ul class="flags">${R.flags.map(f=>`<li>${f.t}</li>`).join('')}</ul>`:''}</div>`;
  const note=`<section><h3>Note for ED course</h3><div class="note-out" id="note"></div><button type="button" id="cp" class="pri">Copy</button> <span id="cpm" class="note"></span></section>`;
  $('out').innerHTML=top+note+R.S.dq+R.S.pc+R.S.ag+R.S.pr+R.S.sw+R.S.fe+R.S.og+R.S.dk+R.S.dx;
  $('note').textContent=R.note;
  $('bar').innerHTML=`<a href="#out"></a>`;$('bar').firstChild.textContent=R.head;
 }
 const I2=id=>{const p=P(id);return ok(p.v)?p.v:12};
-const EX={samp:'v',ph:7.481,pco2:31,hco3g:22.6,be:-0.3,na:137,k:4.0,cl:101.5,tco2:18.5,glu:221,bun:18,bhb:2.92,bna:138,bcl:97,bhco3:34};
-$('ex').addEventListener('click',()=>{$('inp').reset();for(const s of document.querySelectorAll('select[data-prev]'))s.dataset.prev='0';for(const [k2,v] of Object.entries(EX))$(k2).value=v;$('asm').checked=true;demo=true;render()});
-$('clr').addEventListener('click',()=>{$('inp').reset();for(const s of document.querySelectorAll('select[data-prev]'))s.dataset.prev='0';demo=false;render()});
+const EXS=[
+ {id:'hagma',name:'Pure HAGMA: lactic acidosis in septic shock',teach:'High AG with Δ/Δ about 1.0 and appropriate respiratory compensation. Lactate accounts for the gap, so the SIG after lactate is near this method\'s normal.',o:{samp:'a'},v:{ph:7.29,pco2:26,hco3g:12,be:-13.5,na:140,k:4.5,cl:104,tco2:13,glu:110,bun:20,alb:4.0,tp:7.0,phos:4.0,ica:1.15,mg:2.0,lac:14.0}},
+ {id:'triple',name:'Triple disorder: DKA with vomiting and pneumonia',teach:'Alkalemia despite a large AG: respiratory alkalosis plus HAGMA, with a high delta suggesting metabolic alkalosis from vomiting. DKA acidosis threshold is masked. A large residual SIG reflects unmeasured acetoacetate and other anions.',o:{samp:'a',dm:'y'},v:{ph:7.50,pco2:24,hco3g:18,na:135,k:3.1,cl:86,tco2:19,glu:480,bun:35,alb:4.2,tp:7.4,phos:3.0,ica:1.10,mg:1.8,bhb:5.5}},
+ {id:'nagma',name:'NAGMA: severe diarrhea',teach:'Low HCO₃ with a normal AG and appropriate Winter\'s compensation; high corrected chloride. Hypokalemia fits GI loss.',o:{samp:'a'},v:{ph:7.31,pco2:30,hco3g:14.5,na:138,k:3.0,cl:114,tco2:15,glu:95,bun:28,alb:4.0,tp:7.0,phos:3.4,ica:1.15,mg:2.0,lac:1.0}},
+ {id:'dka',name:'DKA: severe, venous gas',teach:'Classic DKA meeting all three 2024 criteria with Δ/Δ about 1.0. Venous PCO₂ within the Winter\'s range. Residual SIG after BHB reflects unmeasured acetoacetate.',o:{samp:'v',dm:'y'},v:{ph:7.17,pco2:20,hco3g:7,na:132,k:5.6,cl:96,tco2:8,glu:520,bun:30,alb:4.6,tp:8.0,phos:6.0,ica:1.15,mg:2.2,lac:2.0,bhb:6.8}},
+ {id:'asa',name:'Salicylate (aspirin) overdose',teach:'Primary respiratory alkalosis with a concurrent HAGMA: the classic salicylate pattern. pH is alkalemic. Salicylate and organic acids raise the SIG.',o:{samp:'a'},v:{ph:7.47,pco2:22,hco3g:15.6,na:141,k:3.4,cl:106,tco2:16,glu:100,bun:15,alb:4.2,tp:7.2,phos:3.2,ica:1.15,mg:2.0,lac:2.5}},
+ {id:'meoh',name:'Methanol ingestion',teach:'Severe HAGMA with an osmolar gap above 40 and only modest lactate. Ethanol measured as 0. Formate drives the large SIG.',o:{samp:'a'},v:{ph:7.24,pco2:22,hco3g:9,na:140,k:4.8,cl:101,tco2:10,glu:100,bun:14,alb:4.2,tp:7.2,phos:3.6,ica:1.15,mg:2.0,lac:3.0,osm:335,etoh:0}},
+ {id:'note',name:'Teaching-note case: discordant VBG and BMP',teach:'Venous gas and BMP bicarbonate disagree by 5 mEq/L; respiratory alkalosis with HAGMA and ketonemia. Uses teaching-mode assumed Stewart inputs.',o:{samp:'v',asm:true},v:{ph:7.481,pco2:31,hco3g:22.6,be:-0.3,na:137,k:4.0,cl:101.5,tco2:18.5,glu:221,bun:18,bhb:2.92,bna:138,bcl:97,bhco3:34}}
+];
+let demoCase=null;
+$('exsel').innerHTML+=EXS.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+$('exsel').addEventListener('change',()=>{const c=EXS.find(x=>x.id===$('exsel').value);if(!c)return;$('inp').reset();for(const s of document.querySelectorAll('select[data-prev]'))s.dataset.prev='0';for(const[k2,v]of Object.entries(c.o)){const e=$(k2);if(e.type==='checkbox')e.checked=v;else e.value=v}for(const[k2,v]of Object.entries(c.v))$(k2).value=v;demo=true;demoCase=c;render()});
+$('clr').addEventListener('click',()=>{$('inp').reset();$('exsel').value='';demoCase=null;for(const s of document.querySelectorAll('select[data-prev]'))s.dataset.prev='0';demo=false;render()});
 $('inp').addEventListener('change',e=>{const s=e.target;if(s.tagName==='SELECT'&&s.dataset.prev!==undefined){const id=s.id.slice(0,-2),inp=$(id),c=CV[id],o=+s.dataset.prev,nw=+s.value;const raw=inp.value.trim();if(c&&NUM.test(raw)){inp.value=String(Number((parseFloat(raw)*c[o]/c[nw]).toPrecision(4)))}s.dataset.prev=s.value}if(e.target.type!=='checkbox'||e.target.id!=='asm')demo=demo&&false;render()});
-$('inp').addEventListener('input',()=>{demo=false;render()});
+$('inp').addEventListener('input',()=>{demo=false;demoCase=null;$('exsel').value='';render()});
 $('inp').addEventListener('submit',e=>e.preventDefault());
 $('out').addEventListener('click',async e=>{if(e.target.id!=='cp')return;const t=$('note').textContent,m=$('cpm');try{await navigator.clipboard.writeText(t);m.textContent='Copied'}catch(err){const g=document.createRange();g.selectNodeContents($('note'));const s=getSelection();s.removeAllRanges();s.addRange(g);m.textContent='Text selected: copy manually'}});
 render();
