@@ -265,7 +265,7 @@ function analyze(){
   const el=use>uln;ag+=r('AG vs laboratory limit',el?'Elevated':'Within limit',`Upper limit ${f1(uln)} (setting)`,'',el?'bad':'');
   if(el){addP('HAGMA','supported',`AG ${f1(use)} above ${f1(uln)}`)}
 
-  const dd=(lab,dA,dH,wk)=>{if(dA<2)return{s:na(`Δ/Δ (${lab})`,`AG rise ${f1(dA)} is too small for delta analysis`),ratio:null};const okR=dH>=2,ratio=okR?dA/dH:null,gap=dA-dH;
+  const dd=(lab,dA,dH,wk)=>{if(dA<2)return{s:na(`Δ/Δ (${lab})`,lab==='population'&&!el?'Not applicable, normal AG':dA<=0?`AG did not rise (change ${f1(dA)}); delta analysis not applicable`:`AG rise ${f1(dA)} is too small for delta analysis`),ratio:null};const okR=dH>=2,ratio=okR?dA/dH:null,gap=dA-dH;
    const t=!okR?'HCO₃ fall too small for a stable ratio; see delta gap':ratio<0.4?'Suggests an additional non-gap acidosis that predominates':ratio<0.8?'Suggests an additional non-gap metabolic acidosis':ratio<=1?'Consistent with AG acidosis; DKA commonly falls here':ratio<=2?'Consistent with AG acidosis; no additional metabolic process suggested':'Suggests an additional metabolic alkalosis or a high pre-existing HCO₃';
    let s=r(`Δ/Δ (${lab}) [4]`,okR?f1(ratio,2):'n/a',t,`ΔAG ${f1(dA)} / ΔHCO₃ ${f1(dH)}; ${wk}`,okR&&(ratio<0.8||ratio>2)?'bad':'');
    s+=r(`Delta gap (${lab})`,sg(gap),gap>6?'Suggests an additional metabolic alkalosis':gap<-6?'Suggests an additional non-gap acidosis':'Within ±6',`${f1(dA)} − ${f1(dH)}; corrected HCO₃ = ${f1(Ha)} + ${f1(dA)} = ${f1(Ha+dA)}`,Math.abs(gap)>6?'bad':'');
@@ -437,7 +437,7 @@ function analyze(){
 
  // note from the same object
  const ddL=o=>{if(!o||o.dA==null||o.dA<2)return null;const k=o.ratio!=null?(o.ratio<0.4?'NAGMA predominant':o.ratio<0.8?'HAGMA + NAGMA':o.ratio<=2?'pure HAGMA':'HAGMA + metabolic alkalosis'):(o.gap>6?'HAGMA + metabolic alkalosis':o.gap<-6?'HAGMA + NAGMA':'pure HAGMA');const adj=(R.lowAdj&&/NAGMA/.test(k))||(R.highAdj&&/alkalosis/.test(k))?'; may partly reflect respiratory compensation':'';return o.ratio!=null?`${f1(o.ratio,2)} (${k}${adj})`:`delta gap ${sg(o.gap)} (${k}${adj})`};
- const ddT=ddL(R.ddPop)||'n/a';
+ const ddT=ddL(R.ddPop)||(ok(R.agUse)&&R.agUse<=uln?'Not applicable, normal AG':'n/a');
  const sidV=ok(R.sida)?R.sida:R.simple,sidT=ok(sidV)?`${f1(sidV)} (${ok(R.sida)?'':'Na + K − Cl; '}${sidV<38?'low: metabolic acidosis':sidV>46?'high: metabolic alkalosis':'normal'})`:'n/a';
  const sgL=(x,N)=>x>N+2?'elevated: suggests unmeasured anion':x<N-4?'low: check entries':'likely normal';
  const sAs=R.sigSass.length?'; assumes '+R.sigSass.join(', '):'';const sigT=ok(R.sigRes)?`${f1(R.sigRes)} (after BHB; ${sgL(R.sigRes,R.sigN)}${anyA?'; assumed inputs':''})`:ok(R.sig)?`${f1(R.sig)} (${sgL(R.sig,R.sigN)}${anyA?'; assumed inputs':''})`:ok(R.sigSb)?`${f1(R.sigSb)} (CMP estimate after BHB; ${sgL(R.sigSb,R.sigSN)}${sAs})`:ok(R.sigS)?`${f1(R.sigS)} (CMP estimate; ${sgL(R.sigS,R.sigSN)}${sAs})`:'n/a';
