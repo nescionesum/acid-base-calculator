@@ -29,6 +29,11 @@
     etoh:  { label: 'Ethanol', u: ['mg/dL', 'mmol/L'], f: [1, 4.607], lim: [0, 1500] }
   };
 
+  // Decimal places Epic reports for these results. A whole number read for one of them almost
+  // always means OCR missed the decimal point on a photographed monitor ("MAGNESIUM 23" for 2.3,
+  // "LACTIC A... 120" for 12.0), so the point is put back and the value is tagged for review.
+  const DEC = { ph: 3, pco2: 1, hco3g: 1, be: 1, k: 1, alb: 1, tp: 1, phos: 1, mg: 1, lac: 1, ica: 2, bhb: 2 };
+
   // Label rules, tested against a normalized label (lowercase, 0 read as o, punctuation as
   // spaces). Lower pri wins when the same field is read twice on one page.
   const RULES = [
@@ -80,7 +85,6 @@
     const m = NUMTOK_RE.exec(t);
     if (!m) return null;
     let s = m[2];
-    if (/^-?0\d/.test(s)) return null; // "09": a misread value such as 5.0, never a lab result
     if (/^-?\d{1,2},\d{3}$/.test(s)) s = s.replace(',', ''); else s = s.replace(',', '.');
     return { n: parseFloat(s), s, qual: m[1] || '' };
   }
@@ -123,10 +127,15 @@
   }
 
   /** Pick the unit index and check the value is plausible. Returns null when implausible. */
-  function fit(k, num, unitText) {
+  function fit(k, num, unitText, s) {
     const f = FIELDS[k];
     let u = 0, assumed = false;
     const ut = (unitText || '').toLowerCase().replace(/\s/g, '');
+    const whole = s != null && !/\./.test(s);
+    if (whole && /^-?0\d/.test(s) && !DEC[k]) return null; // "09" is never a whole-number result
+    if (whole && DEC[k] && !ut) {
+      num = num / Math.pow(10, DEC[k]); assumed = true;
+    }
     if (ut) {
       const i = f.u.findIndex(x => x.toLowerCase().replace(/\s|urea/g, '') === ut);
       if (i >= 0) u = i;
@@ -135,10 +144,6 @@
     else if (k === 'ica' && num > 3) u = 1;
     let v = num;
     let base = v * f.f[u];
-    // pH read without its decimal point (7389 -> 7.389)
-    if (k === 'ph' && !(base >= f.lim[0] && base <= f.lim[1]) && /^[67]\d{2,3}$/.test(String(num))) {
-      v = num / Math.pow(10, String(num).length - 1); base = v; assumed = true;
-    }
     if (!(base >= f.lim[0] && base <= f.lim[1])) return null;
     return { v, u, assumed };
   }
@@ -214,7 +219,7 @@
         if (num.qual) { skipped.push(raw + ' (not a numeric result)'); continue; }
         let n = num.n;
         if (a.m.neg) n = -Math.abs(n);
-        const fv = fit(a.m.k, n, unit);
+        const fv = fit(a.m.k, n, unit, num.s);
         if (!fv) { skipped.push(raw + ' (outside plausible range)'); continue; }
         const cand = { v: fv.v, u: fv.u, raw, assumed: fv.assumed, pri: a.m.pri, alt: [] };
         const cur = values[a.m.k];

@@ -33,8 +33,9 @@ t('split: negative and qualified values', () => {
   assert.strictEqual(O.splitLine('Base Excess, Art −4.2').num.n, -4.2);
   assert.strictEqual(O.splitLine('Ethanol <10').num.qual, '<');
 });
-t('split: leading-zero misread is not a value', () => {
-  assert.strictEqual(O.splitLine('Potassium 09').num, null);
+t('leading-zero whole number: decimal restored where the result has decimals, else rejected', () => {
+  const r = O.parse([{ lines: [L('Magnesium 09', 0, 0), L('Potassium 09', 0, 100), L('Sodium 0138', 0, 200)] }]);
+  assert.deepStrictEqual(vals(r), { mg: 0.9 });
 });
 
 // ---- matchLabel ----
@@ -160,17 +161,25 @@ t('conflict: two readings of the same field on one page are both offered', () =>
 });
 
 // ---- ranges, units, decimal recovery ----
+t('missed decimal point restored for results reported with decimals, and tagged', () => {
+  const r = O.parse([{ lines: [L('MAGNESIUM 23', 0, 0), L('Potassium 50', 0, 100), L('Phosphorus 58 ^', 0, 200),
+    L('LACTIC A... 120', 0, 300), L('pCO2, Ven 452', 0, 400), L('HCO3, Ven 267', 0, 500), L('Base Excess, Ven -12', 0, 600),
+    L('Ionized Calcium 115', 0, 700), L('Sodium 138', 0, 800)] }]);
+  assert.deepStrictEqual(vals(r), { mg: 2.3, k: 5, phos: 5.8, lac: 12, pco2: 45.2, hco3g: 26.7, be: -1.2, ica: 1.15, na: 138 });
+  for (const k of ['mg', 'k', 'phos', 'lac', 'pco2', 'hco3g', 'be', 'ica']) assert.strictEqual(r.values[k].assumed, true, k);
+  assert.strictEqual(r.values.na.assumed, false);
+});
 t('implausible values are skipped', () => {
-  const r = O.parse([{ lines: [L('Magnesium 23', 0, 0), L('Potassium 50', 0, 100)] }]);
+  const r = O.parse([{ lines: [L('Sodium 1380', 0, 0), L('Potassium 509', 0, 100)] }]);
   assert.deepStrictEqual(vals(r), {}); assert.strictEqual(r.skipped.length, 2);
 });
 t('pH read without decimal point is recovered and marked', () => {
   const r = O.parse([{ lines: [L('pH, Ven', 0, 0), L('7389', 400, 0)] }]);
   assert.strictEqual(r.values.ph.v, 7.389); assert.strictEqual(r.values.ph.assumed, true);
 });
-t('units: albumin in g/L and explicit mmol/L glucose', () => {
-  const r = O.parse([{ lines: [L('Albumin 38', 0, 0), L('Glucose 6.2 mmol/L', 0, 100)] }]);
-  assert.deepStrictEqual([r.values.alb.v, r.values.alb.u], [38, 1]);
+t('units: explicit g/L albumin and mmol/L glucose', () => {
+  const r = O.parse([{ lines: [L('Albumin 38 g/L', 0, 0), L('Glucose 6.2 mmol/L', 0, 100)] }]);
+  assert.deepStrictEqual([r.values.alb.v, r.values.alb.u, r.values.alb.assumed], [38, 1, false]);
   assert.deepStrictEqual([r.values.glu.v, r.values.glu.u], [6.2, 1]);
 });
 t('rotated photo still pairs rows', () => {
