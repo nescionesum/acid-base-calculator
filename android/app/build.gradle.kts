@@ -31,7 +31,7 @@ android {
             create("release") {
                 storeFile = file(ksPath)
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "echonote"
+                keyAlias = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "acidbase"
                 keyPassword = System.getenv("KEYSTORE_PASSWORD")
             }
         }

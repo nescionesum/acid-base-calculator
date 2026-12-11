@@ -32,7 +32,7 @@ Tests: `node tests/ocr.test.js` (synthetic fixtures, no patient data).
 
 ## Setup
 
-1. Signing: add repository secrets `KEYSTORE_B64` and `KEYSTORE_PASSWORD` (the same values as Echo Note can be reused). Key alias defaults to `echonote`; set secret `KEY_ALIAS` if the keystore uses another alias. Without these, CI builds with a throwaway key and publishes no release.
+1. Signing: add repository secrets `KEYSTORE_B64` (base64 of the release keystore) and `KEYSTORE_PASSWORD`. Key alias defaults to `acidbase`; set secret `KEY_ALIAS` for a keystore with another alias. Keep a backup of the keystore: APKs signed with a different key will not install over the app. Without these secrets, CI builds with a throwaway key and publishes no release.
 2. Install `AcidBase.apk` from the latest Release.
 3. Token: GitHub > Settings > Developer settings > Fine-grained tokens. Repository access: only `acid-base-calculator`. Permissions: Contents = Read and write. Paste it in the app's Settings with a passphrase.
 4. PC: open the web page, Settings, same passphrase (no token needed).
