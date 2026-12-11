@@ -2,11 +2,40 @@
 
 Single-page acid-base workup: traditional (Henderson-Hasselbalch, Winter's, anion gap, delta-delta) and Stewart (SIDa, SIDe, SIG, Fencl-Stewart base excess partitioning), with osmolar gap and 2024 consensus DKA criteria.
 
-- Runs entirely in the browser. Nothing entered is stored or transmitted.
-- Live page: https://nescionesum.github.io/acid-base-calculator/ (after GitHub Pages is enabled)
-- Version 3.3, 28 Nov 2026.
+- **Web page** (repository root, GitHub Pages): https://nescionesum.github.io/acid-base-calculator/. Nothing typed is stored. Settings (passphrase) are kept in the browser's local storage.
+- **Android app** (`android/`): the same page in a WebView. Take a photo of an Epic lab screen (or pick screenshots), on-device OCR (ML Kit, bundled model, offline) fills the form after a review sheet, and Post sends the case encrypted to this repository.
+- **PC**: open the web page, Settings > passphrase, then "Load latest" (Alt+L) decrypts the posted case, fills the form and recalculates. Copy the note from there.
+- Version 3.4, 10 Dec 2026.
 
 Decision support for clinicians, not a validated diagnostic device.
+
+## Photo reading
+
+Screens tested by layout: Epic Workup "Labs" by Type (panels side by side), Haiku result grid, and the "Historical Data" popup.
+
+- Only allowlisted lab labels are read (`RULES` in `ocr.js`): pH, PCO2, HCO3, base excess/deficit, Na, K, Cl, CO2/carbon dioxide, glucose, BUN, albumin, total protein, phosphorus, ionized Ca, Mg, lactate, beta-hydroxybutyrate, osmolality, ethanol. Names, MRN, dates, vitals and other labs have no matching label and are discarded.
+- Multi-column views: the column nearest the label (newest in Epic) is used. If the newest cell for a row is not read, the row is skipped rather than taking an older column.
+- Panel titles ("Magnesium" above "Final result | Collected") are not read as values. Lab glucose is preferred over POC glucose.
+- Urine, calculated, corrected and ratio variants are excluded. "CO2" with a gas suffix (analyzer-calculated) is ignored.
+- Values outside the calculator's plausible range are skipped. A pH read without its decimal point (7389) is corrected and tagged in the review.
+- Gas sample type is set from the labels (", Ven" / "Venous" vs ", Art" / "Arterial") when the review row is left checked.
+- Several photos merge into one case (gas screen plus chemistry screen). A second, different reading of the same lab is shown as "Also read ...".
+- Filled fields are marked with an amber edge until edited. "Gas and chemistry drawn together" and BE type are not set from photos.
+
+Tests: `node tests/ocr.test.js` (synthetic fixtures, no patient data).
+
+## Privacy
+
+- Photos are deleted from the app cache right after OCR and are never uploaded.
+- The phone keeps the current case in app storage until Clear. Nothing is sent until Post.
+- Posted data is AES-256-GCM encrypted on the phone with a key derived from your passphrase (PBKDF2-SHA256, 310k iterations). The passphrase never leaves the device. The file lives at `data/<slot>.enc.json` on the `data` branch (created on first post) and is overwritten on each post. The repository is public, so the ciphertext is publicly readable; the passphrase is the protection.
+
+## Setup
+
+1. Signing: add repository secrets `KEYSTORE_B64` (base64 of the release keystore) and `KEYSTORE_PASSWORD`. Key alias defaults to `acidbase`; set secret `KEY_ALIAS` for a keystore with another alias. Keep a backup of the keystore: APKs signed with a different key will not install over the app. Without these secrets, CI builds with a throwaway key and publishes no release.
+2. Install `AcidBase.apk` from the latest Release.
+3. Token: GitHub > Settings > Developer settings > Fine-grained tokens. Repository access: only `acid-base-calculator`. Permissions: Contents = Read and write. Paste it in the app's Settings with a passphrase.
+4. PC: open the web page, Settings, same passphrase (no token needed).
 
 ## Future work
 

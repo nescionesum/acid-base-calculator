@@ -74,6 +74,23 @@ footer .credit{color:var(--ink);font-weight:600;margin-top:10px}footer{color:var
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 88px 84px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;width:auto}.stack td.n{text-align:start;padding-right:0}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--grey);font-weight:400}.stack td:empty{display:none}}
 @media print{.grid{grid-template-columns:1fr}#inp,.btns,.bar,button{display:none}details.why{display:none}body{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){#out>*{animation:f .25s ease}@keyframes f{from{opacity:.4}to{opacity:1}}}
+
+/* phone app and sync */
+#sync{display:contents}
+.chip{align-self:center;font-size:13px;color:var(--grey)}.chip.ok{color:var(--ink)}
+.actbar{display:none}
+body.native .actbar{display:flex;gap:8px;position:sticky;bottom:0;z-index:6;background:var(--bg);border-top:2px solid var(--line);padding:10px max(4vw,16px)}
+body.native .actbar button{flex:1}body.native .bar{display:none!important}
+dialog{border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:18px;max-width:min(560px,94vw);width:100%}
+dialog::backdrop{background:rgb(0 0 0/.45)}dialog h3{margin:0 0 10px}dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+dialog label.f{display:block;margin:10px 0}dialog label.f span{display:block;font-size:13px;color:var(--grey);margin-bottom:3px}dialog label.f input{width:100%}
+.rv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--soft)}
+.rv .rr{grid-column:2/4;font-size:12px;color:var(--grey);overflow-wrap:anywhere}.rv b{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;margin-left:6px;border:1px solid currentColor}.tag.warn{color:var(--amber)}.tag.bad{color:var(--red)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;z-index:20;max-width:90vw;font-size:14px}
+input.ocr{box-shadow:inset 4px 0 0 var(--amber)}
+dialog .acts{position:sticky;bottom:-18px;background:var(--bg);padding:12px 0;margin-bottom:-6px;border-top:1px solid var(--soft)}
+.rv{padding:6px 0}.rv input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;align-self:center}.rv>span:first-of-type{font-weight:600}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -81,11 +98,12 @@ footer .credit{color:var(--ink);font-weight:600;margin-top:10px}footer{color:var
 <header class="band">
   <div>
     <h1>Acid-Base Calculator</h1>
-    <p>Traditional and Stewart analysis with the arithmetic shown. Nothing entered is saved; fields clear on reload. Version 3.3, 28 Nov 2026.</p>
+    <p>Traditional and Stewart analysis with the arithmetic shown. In the browser nothing entered is saved; fields clear on reload. The phone app keeps the current case on the phone and sends it only when you press Post, encrypted with your passphrase. Version 3.4, 10 Dec 2026.</p>
   </div>
   <div class="btns">
     <select id="exsel" aria-label="Load demonstration case" class="exsel"><option value="">Load demonstration case…</option></select>
     <button type="button" id="clr" class="pri">Clear</button>
+    <span id="sync"></span>
   </div>
 </header>
 <div class="band grid">
@@ -478,13 +496,23 @@ let demoCase=null;
 $('exsel').innerHTML+=EXS.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
 $('exsel').addEventListener('change',()=>{const c=EXS.find(x=>x.id===$('exsel').value);if(!c)return;$('inp').reset();clrConv();for(const[k2,v]of Object.entries(c.o)){const e=$(k2);if(e.type==='checkbox')e.checked=v;else e.value=v}for(const[k2,v]of Object.entries(c.v))$(k2).value=v;demo=true;demoMod=false;demoCase=c;render()});
 const clrConv=()=>{for(const s of document.querySelectorAll('select[data-prev]'))s.dataset.prev='0';for(const e of document.querySelectorAll('#inp input')){delete e.dataset.orig;delete e.dataset.conv}};
-$('clr').addEventListener('click',()=>{$('inp').reset();$('exsel').value='';demoCase=null;clrConv();demo=false;demoMod=false;render()});
+$('clr').addEventListener('click',()=>{$('inp').reset();for(const e of document.querySelectorAll('#inp input'))e.classList.remove('ocr');$('exsel').value='';demoCase=null;clrConv();demo=false;demoMod=false;render()});
 $('inp').addEventListener('change',e=>{const s=e.target;if(s.tagName==='SELECT'&&s.dataset.prev!==undefined){const id=s.id.slice(0,-2),inp=$(id),c=CV[id],o=+s.dataset.prev,nw=+s.value;const raw=inp.value.trim().replace(/[−–]/g,'-');if(c&&NUM.test(raw)){let o0=raw,ou=o;if(inp.dataset.orig&&inp.dataset.conv===inp.value)[o0,ou]=JSON.parse(inp.dataset.orig);else inp.dataset.orig=JSON.stringify([o0,ou]);const nv=nw===ou?o0:String(Number((parseFloat(o0)*c[ou]/c[nw]).toPrecision(4)));inp.value=nv;inp.dataset.conv=nv}s.dataset.prev=s.value}if(demo)demoMod=true;render()});
 $('inp').addEventListener('input',()=>{if(demo)demoMod=true;render()});
 $('inp').addEventListener('submit',e=>e.preventDefault());
 $('out').addEventListener('click',async e=>{if(e.target.id!=='cp')return;const t=$('note').textContent,m=$('cpm');try{await navigator.clipboard.writeText(t);m.textContent='Copied'}catch(err){const g=document.createRange();g.selectNodeContents($('note'));const s=getSelection();s.removeAllRanges();s.addRange(g);m.textContent='Text selected: copy manually'}});
+window.ABC={
+ ids:F.map(f=>f.id),
+ get(){const o={};for(const e of document.querySelectorAll('#inp input,#inp select'))if(e.id)o[e.id]=e.type==='checkbox'?e.checked:e.value;return o},
+ set(o){$('inp').reset();clrConv();$('exsel').value='';demoCase=null;demo=false;demoMod=false;for(const e of document.querySelectorAll('#inp input'))e.classList.remove('ocr');for(const[k2,v]of Object.entries(o||{})){const e=$(k2);if(!e)continue;if(e.type==='checkbox')e.checked=!!v;else e.value=v;if(e.dataset.prev!==undefined)e.dataset.prev=e.value}render()},
+ fill(vals,opts){if(demo){$('inp').reset();clrConv();$('exsel').value='';demoCase=null;demo=false;demoMod=false}for(const[k2,x]of Object.entries(vals)){const e=$(k2);if(!e)continue;delete e.dataset.orig;delete e.dataset.conv;e.value=String(x.v);e.classList.add('ocr');const s=$(k2+'_u');if(s){s.value=String(x.u||0);s.dataset.prev=s.value}}for(const[k2,v]of Object.entries(opts||{}))if($(k2))$(k2).value=v;render()},
+ note:()=>$('note')?$('note').textContent:'',
+ render
+};
 render();
 }
 </script>
+<script src="ocr.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
