@@ -17,7 +17,8 @@ Screens tested by layout: Epic Workup "Labs" by Type (panels side by side), Haik
 - Multi-column views: the column nearest the label (newest in Epic) is used. If the newest cell for a row is not read, the row is skipped rather than taking an older column.
 - Panel titles ("Magnesium" above "Final result | Collected") are not read as values. Lab glucose is preferred over POC glucose.
 - Urine, calculated, corrected and ratio variants are excluded. "CO2" with a gas suffix (analyzer-calculated) is ignored.
-- Values outside the calculator's plausible range are skipped. A pH read without its decimal point (7389) is corrected and tagged in the review.
+- Missed decimal points: results Epic reports with decimals (pH 3 places; PCO2, HCO3, BE, K, Mg, phosphorus, albumin, total protein, lactate 1; ionized Ca, BHB 2) that OCR returns as whole numbers get the point restored ("MAGNESIUM 23" -> 2.3) and are tagged "Decimal point inserted" in the review. Values still outside the calculator's plausible range are skipped.
+- Photos are read at up to 4096 px on the long side, so small decimal points survive. Fill the frame with the panel and avoid glare.
 - Gas sample type is set from the labels (", Ven" / "Venous" vs ", Art" / "Arterial") when the review row is left checked.
 - Several photos merge into one case (gas screen plus chemistry screen). A second, different reading of the same lab is shown as "Also read ...".
 - Filled fields are marked with an amber edge until edited. "Gas and chemistry drawn together" and BE type are not set from photos.
