@@ -41,7 +41,14 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           VERSION_CODE: ${{ github.run_number }}
-        run: gradle -p android assembleRelease --no-daemon --stacktrace
+        # Retries ride out temporary refusals from Maven Central (HTTP 429) while fetching dependencies.
+        run: |
+          for i in 1 2 3; do
+            gradle -p android assembleRelease --no-daemon --stacktrace && exit 0
+            echo "::warning::build attempt $i failed; retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          exit 1
 
       - name: Keep branch build (not published)
         if: github.ref != 'refs/heads/main'

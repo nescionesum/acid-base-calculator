@@ -23,7 +23,10 @@ android {
         targetSdk = 34
         val build = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionCode = build
-        versionName = "1.0.$build"
+        versionName = "1.1.$build"
+        // 64-bit ARM only: every current phone (Pixel/GrapheneOS included). Drops the OCR native
+        // libraries for other processor types, roughly halving the APK.
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     signingConfigs {
@@ -39,7 +42,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (ksPath != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }

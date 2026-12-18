@@ -191,5 +191,20 @@ t('rotated photo still pairs rows', () => {
   assert.deepStrictEqual(vals(O.parse([rot])), { ph: 7.389, pco2: 45.2, hco3g: 26.7, be: 1.2 });
 });
 
+// ---- confidence and debug export ----
+t('confidence: lowest of label and value line is reported', () => {
+  const r = O.parse([{ lines: [Object.assign(L('Sodium', 0, 0), { c: 0.95 }), Object.assign(L('138', 300, 0), { c: 0.42 }),
+    Object.assign(L('Chloride 101', 0, 100), { c: 0.9 }), L('Potassium 4.1', 0, 200)] }]);
+  assert.strictEqual(r.values.na.conf, 0.42); assert.strictEqual(r.values.cl.conf, 0.9); assert.strictEqual(r.values.k.conf, null);
+});
+t('debug export holds only allowlisted lab rows, never sidebar or header text', () => {
+  const r = O.parse([workup, hist()]);
+  const txt = JSON.stringify(r.debug);
+  for (const bad of ['MRN', '50000000000', 'Weight', 'Collected', 'Historical', 'Final result', 'CBC', 'Hemoglobin', 'ANION', 'pO2', 'O2 Content'])
+    assert.ok(!txt.includes(bad), 'debug contains ' + bad);
+  assert.ok(r.debug.some(d => d.label === 'Sodium' && d.value === '138' && d.out === 'na=138'));
+  assert.ok(r.debug.some(d => d.label === 'Magnesium' && d.out === 'panel title'));
+});
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
