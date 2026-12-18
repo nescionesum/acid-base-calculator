@@ -21,6 +21,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.IntentCompat
 import androidx.webkit.WebViewAssetLoader
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
@@ -40,6 +41,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var web: WebView
     private var pendingPath: String? = null
+    private val secrets by lazy { Secrets(this) }
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
     private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -140,12 +142,33 @@ class MainActivity : ComponentActivity() {
         web.addJavascriptInterface(Bridge(), "Android")
         setContentView(web)
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        if (savedInstanceState == null) handleShare(intent)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (web.canGoBack()) web.goBack() else finish()
             }
         })
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShare(intent)
+    }
+
+    /** Images shared into the app from the share sheet (Haiku screenshot, gallery) go straight to OCR. */
+    private fun handleShare(intent: Intent?) {
+        if (intent == null) return
+        val uris: List<Uri> = when (intent.action) {
+            Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: emptyList()
+            else -> emptyList()
+        }
+        if (uris.isEmpty()) return
+        crumb("shared ${uris.size} image(s)")
+        intent.action = Intent.ACTION_MAIN // do not re-run on rotation or recreation
+        runOcr(uris) {}
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -235,6 +258,7 @@ class MainActivity : ComponentActivity() {
                     put("x", b.left); put("y", b.top)
                     put("w", b.width()); put("h", b.height())
                     put("a", angle)
+                    put("c", line.confidence.toDouble())
                 })
             }
         }
@@ -276,6 +300,12 @@ class MainActivity : ComponentActivity() {
                 catch (e: Throwable) { crumb(IDLE); js("AbgBridge.onError(${JSONObject.quote("Gallery failed: " + (e.message ?: e.javaClass.simpleName))})") }
             }
         }
+
+        @JavascriptInterface
+        fun getSecret(name: String): String = secrets.get(name)
+
+        @JavascriptInterface
+        fun setSecret(name: String, value: String) { secrets.set(name, value) }
 
         @JavascriptInterface
         fun lastCrash(): String { val s = lastCrash; lastCrash = ""; return s }

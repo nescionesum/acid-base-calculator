@@ -153,7 +153,7 @@
    * Returns { values: { id: { v, u, raw, assumed, alt } }, sample: 'v' | 'a' | null, skipped: [] }
    */
   function parse(pages) {
-    const values = {}; const skipped = []; let ven = 0, art = 0;
+    const values = {}; const skipped = []; const debug = []; let ven = 0, art = 0;
     for (const page of pages) {
       const lines = (page.lines || []).filter(l => l && l.t && String(l.t).trim());
       const ang = median(lines.map(l => Number(l.a) || 0)) * Math.PI / 180;
@@ -162,7 +162,7 @@
         const cx = l.x + l.w / 2, cy = l.y + l.h / 2;
         const rx = cs * cx + sn * cy, ry = -sn * cx + cs * cy;
         const sp = splitLine(l.t);
-        return { raw: String(l.t).trim(), h: l.h, w: l.w, rx, ry, left: rx - l.w / 2, top: ry - l.h / 2, sp,
+        return { raw: String(l.t).trim(), c: typeof l.c === 'number' ? l.c : null, box: [l.x, l.y, l.w, l.h].map(Math.round), h: l.h, w: l.w, rx, ry, left: rx - l.w / 2, top: ry - l.h / 2, sp,
           m: sp.label ? matchLabel(sp.label) : null, used: false };
       });
       for (const a of L) {
@@ -201,27 +201,33 @@
       }
       for (const a of L) {
         if (!a.m) continue;
-        if (isHeader(a)) continue;
-        let num = a.sp.num, unit = a.sp.unit, raw = a.raw;
+        // Debug record: only rows whose label is on the allowlist, with their value text and boxes.
+        const dbg = { label: a.raw, box: a.box, c: a.c };
+        if (a.hit) { dbg.value = a.hit.raw; dbg.vbox = a.hit.box; dbg.vc = a.hit.c; }
+        debug.push(dbg);
+        if (isHeader(a)) { dbg.out = 'panel title'; continue; }
+        let num = a.sp.num, unit = a.sp.unit, raw = a.raw, conf = a.c;
         if (!num) {
           const hit = a.hit;
-          if (!hit) continue;
+          if (!hit) { dbg.out = 'no value on row'; continue; }
           // Column check: rows of the same table (labels left-aligned with this one) show where the
           // first value column is. A hit further right means this row's newest cell was not read,
           // so the value found would be an older result.
           const sibs = L.filter(c => c !== a && c.hit && Math.abs(c.left - a.left) < 2 * a.h);
           if (sibs.length >= 2) {
             const col1 = median(sibs.map(c => c.hit.left));
-            if (hit.left > col1 + 3 * a.h) { skipped.push(a.raw + ' (newest result not read; older column ignored)'); continue; }
+            if (hit.left > col1 + 3 * a.h) { skipped.push(a.raw + ' (newest result not read; older column ignored)'); dbg.out = 'older column'; continue; }
           }
           num = hit.sp.num; unit = unit || hit.sp.unit; raw = a.raw + '  ' + hit.raw;
+          if (hit.c != null) conf = conf == null ? hit.c : Math.min(conf, hit.c);
         }
-        if (num.qual) { skipped.push(raw + ' (not a numeric result)'); continue; }
+        if (num.qual) { skipped.push(raw + ' (not a numeric result)'); dbg.out = 'qualified'; continue; }
         let n = num.n;
         if (a.m.neg) n = -Math.abs(n);
         const fv = fit(a.m.k, n, unit, num.s);
-        if (!fv) { skipped.push(raw + ' (outside plausible range)'); continue; }
-        const cand = { v: fv.v, u: fv.u, raw, assumed: fv.assumed, pri: a.m.pri, alt: [] };
+        if (!fv) { skipped.push(raw + ' (outside plausible range)'); dbg.out = 'implausible'; continue; }
+        dbg.out = a.m.k + '=' + fv.v;
+        const cand = { v: fv.v, u: fv.u, raw, assumed: fv.assumed, conf, pri: a.m.pri, alt: [] };
         const cur = values[a.m.k];
         if (!cur || cand.pri < cur.pri) {
           if (cur && cur.v !== cand.v) cand.alt = [cur.v].concat(cur.alt);
@@ -231,7 +237,7 @@
     }
     for (const k in values) delete values[k].pri;
     const sample = ven && !art ? 'v' : art && !ven ? 'a' : null;
-    return { values, sample, skipped };
+    return { values, sample, skipped, debug };
   }
 
   const api = { FIELDS, parse, splitLine, matchLabel, normLabel };
