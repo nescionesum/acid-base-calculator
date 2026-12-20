@@ -9,7 +9,7 @@ val ksPath: String? = System.getenv("KEYSTORE_PATH")
 // Only the web files are copied into the APK assets.
 val webDir = layout.buildDirectory.dir("generated/web")
 val copyWeb by tasks.registering(Copy::class) {
-    from(rootProject.projectDir.parentFile) { include("index.html", "ocr.js", "app.js") }
+    from(rootProject.projectDir.parentFile) { include("index.html", "ocr.js", "ages.js", "app.js") }
     into(webDir)
 }
 
