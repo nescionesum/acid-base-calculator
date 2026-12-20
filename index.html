@@ -100,7 +100,7 @@ dialog .acts{position:sticky;bottom:-18px;background:var(--bg);padding:12px 0;ma
 <header class="band">
   <div>
     <h1>Acid-Base Calculator</h1>
-    <p>Traditional and Stewart analysis with the arithmetic shown. In the browser nothing entered is saved; fields clear on reload. The phone app keeps the current case on the phone and sends it only when you press Post, encrypted with your passphrase. Version 3.5, 18 Dec 2026.</p>
+    <p>Traditional and Stewart analysis with the arithmetic shown. In the browser nothing entered is saved; fields clear on reload. The phone app keeps the current case on the phone and sends it only when you press Post, encrypted with your passphrase. Version 3.6, 20 Dec 2026.</p>
   </div>
   <div class="btns">
     <select id="exsel" aria-label="Load demonstration case" class="exsel"><option value="">Load demonstration case…</option></select>
@@ -112,7 +112,7 @@ dialog .acts{position:sticky;bottom:-18px;background:var(--bg);padding:12px 0;ma
   <form id="inp" autocomplete="off">
     <fieldset>
       <legend>Settings</legend>
-      <label class="row" for="pt"><span>Patient<i>sets the assumed phosphate</i></span><select id="pt" class="wide"><option value="a">Adult</option><option value="p">Pediatric</option></select></label>
+      <label class="row" for="age"><span>Age<i id="ageband">blank: adult ranges</i></span><input id="age" inputmode="decimal"><select id="age_u" aria-label="Age unit"><option value="y">years</option><option value="m">months</option><option value="d">days</option></select></label>
       <label class="row" for="samp"><span>Gas sample</span><select id="samp" class="wide"><option value="v">Venous</option><option value="a">Arterial</option></select></label>
       <label class="row" for="tog"><span>Gas and chemistry drawn together</span><select id="tog" class="wide"><option value="u">Unknown</option><option value="y">Yes</option><option value="n">No</option></select></label>
       <label class="row" for="aguln"><span>AG upper limit<i>your laboratory's range</i></span><input id="aguln" inputmode="decimal" value="12"><em>mEq/L</em></label>
@@ -152,10 +152,13 @@ dialog .acts{position:sticky;bottom:-18px;background:var(--bg);padding:12px 0;ma
     <li>Jaber S, et al. Sodium bicarbonate therapy for patients with severe metabolic acidaemia in the intensive care unit (BICAR-ICU). Lancet. 2018;392:31-40. <a href="https://pubmed.ncbi.nlm.nih.gov/29910040/">PubMed</a></li>
     <li>Prescott HC, et al. Surviving Sepsis Campaign: international guidelines for management of sepsis and septic shock 2026. Intensive Care Med. 2026. <a href="https://link.springer.com/article/10.1007/s00134-026-08361-1">Springer</a></li>
     <li>Mehta AN, Emmett JB, Emmett M. GOLD MARK: an anion gap mnemonic for the 21st century. Lancet. 2008;372:892. <a href="https://pubmed.ncbi.nlm.nih.gov/18790311/">PubMed</a></li>
+    <li>Colantonio DA, Kyriakopoulou L, Chan MK, et al. Closing the gaps in pediatric laboratory reference intervals: a CALIPER database of 40 biochemical markers in a healthy and multiethnic population of children. Clin Chem. 2012;58:854-68. <a href="https://doi.org/10.1373/clinchem.2011.177741">DOI</a></li>
+    <li>Glaser N, Fritsch M, Priyambada L, et al. ISPAD Clinical Practice Consensus Guidelines 2022: diabetic ketoacidosis and hyperglycemic hyperosmolar state. Pediatr Diabetes. 2022;23:835-56. <a href="https://doi.org/10.1111/pedi.13406">DOI</a></li>
   </ol>
   <p>Decision support for clinicians, not a validated diagnostic device. Verify against your laboratory's reference ranges and the clinical picture.</p>
   <p class="credit">Created by Dr. Vamsi Balakrishnan, MD</p>
 </footer>
+<script src="ages.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -172,7 +175,7 @@ const F=[
  {id:'bun',g:'chem',l:'BUN',u:['mg/dL','urea mmol/L']},
  {id:'alb',g:'st',l:'Albumin',u:['g/dL','g/L'],d:4.0},
  {id:'tp',g:'st',l:'Total protein',u:['g/dL','g/L']},
- {id:'phos',g:'st',l:'Phosphate',u:['mg/dL','mmol/L'],d:3.5,h:'if blank, assumes 3.5 mg/dL (adult) or 5.5 (pediatric, see Settings) for the CMP SIG estimate and teaching mode'},
+ {id:'phos',g:'st',l:'Phosphate',u:['mg/dL','mmol/L'],d:3.5,h:'if blank, assumes the age-band normal (3.5 mg/dL adult; see Age) for the CMP SIG estimate and teaching mode'},
  {id:'ica',g:'st',l:'Ionized Ca',u:['mmol/L','mg/dL'],d:1.15},
  {id:'mg',g:'st',l:'Mg (total serum)',u:['mg/dL','mmol/L','mEq/L'],d:2.0},
  {id:'lac',g:'st',l:'Lactate',u:['mmol/L','mg/dL']},
@@ -212,22 +215,27 @@ const DX={
  RA:[['','CNS depression: opioids, sedatives, stroke'],['','Neuromuscular: myasthenia, GBS, ALS, high cord injury'],['','Airway or lung: COPD, asthma, obstruction, severe pulmonary edema'],['','Chest wall: obesity hypoventilation, kyphoscoliosis, flail chest'],['','Inadequate ventilator minute ventilation']],
  OSM:[['tox','Toxic alcohols: methanol, ethylene glycol, isopropanol (no AG), propylene glycol'],['','Unmeasured ethanol'],['','Mannitol, glycerol, contrast'],['','Mild rise: DKA, lactic acidosis, AKI']]
 };
-let demo=false,demoMod=false;
+let demo=false,demoMod=false,legacyPeds=false;
 const HAGBOX=`<details class="why dxbox"><summary>Mnemonics for residents</summary><p><b>GOLDMARK</b> [18]</p><ul><li><b>G</b>lycols (ethylene, propylene)</li><li><b>O</b>xoproline (5-oxoproline, chronic acetaminophen)</li><li><b>L</b>-lactate</li><li><b>D</b>-lactate</li><li><b>M</b>ethanol</li><li><b>A</b>spirin</li><li><b>R</b>enal failure, rhabdomyolysis</li><li><b>K</b>etoacidosis</li></ul><p><b>CAT MUDPILES</b></p><ul><li><b>C</b>yanide, carbon monoxide, colchicine</li><li><b>A</b>lcoholic ketoacidosis, acetaminophen (large doses)</li><li><b>T</b>oluene</li><li><b>M</b>ethanol, metformin</li><li><b>U</b>remia (usually advanced kidney failure, roughly GFR below 20 to 30)</li><li><b>D</b>iabetic, alcoholic and starvation ketoacidosis, D-lactate</li><li><b>P</b>ropylene glycol, paraldehyde, pyroglutamic acid</li><li><b>I</b>soniazid, iron, inhalants (CO, cyanide, toluene)</li><li><b>L</b>-lactic acidosis</li><li><b>E</b>thylene glycol, diethylene glycol and other toxic alcohols (ethanol acts through alcoholic ketoacidosis or lactate, not directly)</li><li><b>S</b>alicylates, sympathomimetics</li></ul></details><details class="why dxbox"><summary>When to consider sodium bicarbonate</summary><p>Treat the cause first. Bicarbonate buffers pH but has not been shown to improve survival in most HAGMA.</p><ul><li><b>Severe acidemia with AKI:</b> pH ≤ 7.20 with KDIGO stage 2 to 3 AKI. In BICARICU-2, bicarbonate targeting pH ≥ 7.30 did not change 90-day mortality (62.1% vs 61.7%) but reduced kidney replacement therapy (35% vs 50%) [15]. The mortality signal in the earlier BICAR-ICU AKI subgroup [16] was not confirmed; lower kidney replacement therapy use was seen again. BICARICU-2 excluded ketoacidosis, poisoning with exogenous acids (metformin, salicylate, methanol, ethylene glycol), respiratory acidosis (PaCO₂ above 45), GI or urinary bicarbonate loss, and patients who had kidney replacement therapy in the prior 24 hours or were expected to need it within 6 hours. Consider in appropriately selected patients without an urgent indication for dialysis; do not generalize to all HAGMA.</li><li><b>Septic shock and lactic acidosis:</b> Surviving Sepsis 2026 suggests against bicarbonate to improve hemodynamics or reduce vasopressor requirements in hypoperfusion-induced lactic acidemia (conditional, low certainty), and suggests bicarbonate for septic shock with pH ≤ 7.2 and AKIN stage 2 to 3 AKI (conditional, very low certainty) [17]. A threshold of pH below 7.1 is common practice, not a guideline.</li><li><b>DKA:</b> routine bicarbonate is not recommended; consider only with pH below 7.0 [9]. The non-gap acidosis of DKA recovery usually resolves on its own; bicarbonate is not routinely recommended for it.</li><li><b>Salicylate poisoning:</b> standard toxicology care, outside the BICARICU-2 population. Alkalinize serum and urine to enhance elimination; avoid hypokalemia, which limits urinary alkalinization.</li><li><b>Toxic alcohols (methanol, ethylene glycol):</b> commonly used as an adjunct to fomepizole and dialysis in severe acidemia; also outside the BICARICU-2 population.</li><li><b>Monitoring:</b> metabolic alkalosis, hypernatremia and hypocalcemia were more frequent with bicarbonate in BICAR-ICU [16]. Follow pH, Na, ionized Ca and K, and make sure ventilation can clear the added CO₂.</li></ul></details>`;
 
 function analyze(){
- const PH0=$('pt').value==='p'?5.5:3.5,asm=$('asm').checked,ven=$('samp').value==='v',tog=$('tog').value;
+ const AGp=AbgAge.parseAge($('age').value,$('age_u').value),AB=AbgAge.band(AGp.days),PH0=AB.phos.def,asm=$('asm').checked,ven=$('samp').value==='v',tog=$('tog').value;
  const I={};const invalid=[];
  for(const f of F){let p=P(f.id);if(p.s==='invalid')invalid.push(`${f.l}: ${p.msg}`);if(p.s==='missing'&&asm&&f.d!==undefined)p={s:'assumed',v:(f.id==='phos'?PH0:f.d)*(CV[f.id]||[1])[0]};I[f.id]=p;$(f.id).setAttribute('aria-invalid',p.s==='invalid')}
+ $('age').setAttribute('aria-invalid',AGp.s==='invalid');if(AGp.s==='invalid')invalid.push(`Age: ${AGp.msg}; adult ranges used`);
+ $('ageband').textContent=AB.peds?`${AB.label}: pediatric ranges`:AGp.s==='ok'?'adult ranges':AGp.s==='invalid'?'invalid: adult ranges':'blank: adult ranges';
  for(const id of ['aguln','agref','ggh','agl','agh']){const p=P(id);I[id]=p;$(id).setAttribute('aria-invalid',p.s==='invalid');if(p.s==='invalid')invalid.push(`${{aguln:'AG upper limit',agref:'AG reference',ggh:'Gamma gap cutoff',agl:'A/G low cutoff',agh:'A/G high cutoff'}[id]}: ${p.msg}`)}
  const v=id=>I[id].v,isA=id=>I[id].s==='assumed';
  const inv=id=>I[id].s==='invalid';
- const R={ven,tog,demo,invalid,proc:new Map(),concl:[],unc:[],flags:[],find:[],hit:new Map(),S:{},alt:[],hhBad:false,feRes:null};
+ const R={ven,tog,demo,invalid,AB,proc:new Map(),concl:[],unc:[],flags:[],find:[],hit:new Map(),S:{},alt:[],hhBad:false,feRes:null};
  const addP=(k,cert,basis)=>{const o=R.proc.get(k);if(!o||(o.cert==='possible'&&cert==='supported'))R.proc.set(k,{cert,basis});else if(o&&o.cert===cert&&basis&&!o.basis.includes(basis))o.basis+='; '+basis};
  const ph=v('ph'),pco2=v('pco2'),hg=v('hco3g'),tc=v('tco2'),Na=v('na'),K=v('k'),Cl=v('cl');
  const uln=I.aguln.v??12,ref=I.agref.v??12;
  R.v={ph,pco2,hg,tc};
  if(invalid.length)R.flags.push({t:`Invalid entries ignored (not replaced by other sources or teaching defaults): ${invalid.join('; ')}.`});
+ if(legacyPeds&&AGp.s==='missing')R.flags.push({t:'Case was saved as Pediatric by an older version without an age: adult ranges are used until age is entered.'});
+ if(AB.peds&&AB.sexPartitioned)R.unc.push(`Pediatric ranges for ${AB.label} differ by sex in CALIPER; the narrower limits are used`);
+ if(AB.infant)R.unc.push('Age under 1 year: gas, bicarbonate and anion gap thresholds are adult values; infant normals for HCO₃ and PCO₂ are lower');
  if(ok(ph)&&(ph<6.5||ph>7.8))R.flags.push({t:`pH ${f1(ph,3)} is outside 6.5 to 7.8: verify the measurement and the analyzer's reportable range before relying on it.`});
  const gasOK=ok(ph,pco2),chemAG=ok(Na,Cl)&&(ok(tc)||ok(hg));
  R.insufficient=!gasOK&&!chemAG;
@@ -354,8 +362,8 @@ function analyze(){
    if(ok(bhb)){R.sigSb=R.sigS-bhb;sw+=r(`SIG estimate from CMP after measured BHB (${HkN})`,f1(R.sigSb),rel(R.sigSb,sigSN)+' Acetoacetate remains inside this value.'+asT,`${f1(R.sigS)} − ${f1(bhb,2)}`)}
    R.sigSlab=`CMP estimate, ${HkN}${ok(lac)?', after lactate':''}`;R.sigSN=sigSN}
   else if(!ok(R.sig))sw+=na('SIG estimate from CMP',inv('phos')||inv('ph')?'Phosphate or pH entry is invalid':'Needs Na, K, Cl, CO₂ and albumin')}
- if(I.alb.s==='entered'&&alb<3.5)R.find.push(`Hypoalbuminemia ${f1(alb)} g/dL (alkalinizing)`);
- if(I.phos.s==='entered'&&phos>1.45)R.find.push(`Hyperphosphatemia ${f1(phos,2)} mmol/L (acidifying)`);
+ if(I.alb.s==='entered'&&alb<AB.albLo)R.find.push(`Hypoalbuminemia ${f1(alb)} g/dL (alkalinizing)`);
+ if(I.phos.s==='entered'&&phos>AB.phos.hiM)R.find.push(`Hyperphosphatemia ${f1(phos,2)} mmol/L${AB.peds?` (above ${f1(AB.phos.hi)} mg/dL for ${AB.label})`:''} (acidifying)`);
  if(ok(lac)&&lac>2)R.find.push(`Lactate ${f1(lac)} mmol/L`);
  if(ok(bhb)&&bhb>=0.6)R.find.push(`Ketonemia: BHB ${f1(bhb,2)} mmol/L${bhb>=3?' (significant)':''}`);
  R.S.sw=sec('5. Stewart: strong ions and weak acids',tbl(sw),'In the Stewart model pH depends on PCO₂, the strong ion difference (SID) and total weak acids, mainly albumin and phosphate [8]. SIDa is the measured strong cations minus strong anions. SIDe is HCO₃ plus ionized weak acids (Figge equation [5]). The strong ion gap (SIG = SIDa − SIDe) estimates unmeasured anions. Total Mg is used here; ionized Mg is roughly 70% of total, so SIDa may be about 0.5 mEq/L high. The SIG is the difference of two large numbers, so read it by direction more than by exact value. No reference interval is validated across SIG methods, so each SIG is shown against the value the same calculation gives for typical normal values; higher values suggest more unmeasured anions, values well below suggest unmeasured cations or measurement error (Na 140, K 4.0, Cl 104, HCO₃ 24, iCa 1.15, Mg 0.85 mmol/L, albumin 4.0 g/dL, phosphate '+f1(PH0)+' mg/dL ('+f1(PH0*0.3229,2)+' mmol/L'+(PH0>4?', pediatric':'')+'), lactate 1.0 if measured, pH 7.4).');
@@ -365,13 +373,14 @@ function analyze(){
  if(ok(beI)&&bet==='s'){BE=beI;beL='entered standard BE'}
  else if(ok(ph,hg)){BE=0.93*(hg-24.4+14.83*(ph-7.4));beEst=true}
  R.feEst=beEst;
- if(ok(BE,Na,Cl,alb)){const cc=Cl*140/Na,ne=0.3*(Na-140),ce=102-cc,ae=0.25*(42-alb*10),le=ok(lac)?-lac:0,ke=ok(bhb)?-bhb:0,phT=ok(phos)&&ok(ph),pe=phT?(1.16-phos)*(0.309*ph-0.469):0,sum=ne+ce+ae+le+ke+pe,u=BE-sum,canRes=!ok(phos)||ok(ph);
+ const PR=AB.phos.refM;
+ if(ok(BE,Na,Cl,alb)){const cc=Cl*140/Na,ne=0.3*(Na-140),ce=102-cc,ae=0.25*(42-alb*10),le=ok(lac)?-lac:0,ke=ok(bhb)?-bhb:0,phT=ok(phos)&&ok(ph),pe=phT?(PR-phos)*(0.309*ph-0.469):0,sum=ne+ce+ae+le+ke+pe,u=BE-sum,canRes=!ok(phos)||ok(ph);
   if(beEst){fe+=r('Estimated standard BE',sg(BE),'From gas pH and gas HCO₃'+(R.hhBad?'; the gas is internally inconsistent, so this estimate is unreliable':''),`0.93 × (${f1(hg)} − 24.4 + 14.83 × (${f1(ph,3)} − 7.4))`,R.hhBad?'bad':'');if(ok(beI))fe+=r(bet==='a'?'Entered actual blood BE':'Entered BE (type not specified)',sg(beI),'Shown for reference; not used, because the partitioning needs standard BE','')}
   else fe+=r('Base excess',sg(BE),beL,'');
   fe+=r('Na / free water [6]',sg(ne),'0.3 × (Na − 140)',`0.3 × (${f1(Na)} − 140)`);
   fe+=r('Chloride',sg(ce),'102 − corrected Cl',`102 − ${f1(cc)}`);
   fe+=r('Albumin',sg(ae),`0.25 × (42 − albumin g/L)${albA?' (assumed albumin)':''}`,`0.25 × (42 − ${f1(alb*10)})`);
-  if(phT)fe+=r('Phosphate [5]',sg(pe),`(1.16 − phosphate mmol/L) × (0.309 × pH − 0.469)${isA('phos')?' (assumed phosphate)':''}`,`(1.16 − ${f1(phos,2)}) × ${f1(0.309*ph-0.469,2)}`);
+  if(phT)fe+=r('Phosphate [5]',sg(pe),`(${f1(PR,2)} − phosphate mmol/L) × (0.309 × pH − 0.469)${AB.peds?`; reference is the ${AB.label} normal`:''}${isA('phos')?' (assumed phosphate)':''}`,`(${f1(PR,2)} − ${f1(phos,2)}) × ${f1(0.309*ph-0.469,2)}`);
   else if(ok(phos))fe+=na('Phosphate','Needs pH for the Figge phosphate term');
   else fe+=r('Phosphate','0','Not entered: assumed to have no effect','');
   if(ok(lac))fe+=r('Lactate',sg(le),'Measured strong anion','');
@@ -382,7 +391,7 @@ function analyze(){
    if(R.discord){const d=R.discord;fe+=r('Source note','',`Uses gas values only. Chemistry CO₂ is ${f1(Math.abs(d))} mEq/L ${d>0?'higher':'lower'} than the gas predicts. If chemistry is correct, the base excess and residual would be roughly that much ${d>0?'less negative (more alkaline)':'more negative (more acidic)'}. Which source is correct cannot be determined here.`,'')}}
   else fe+=na('Residual','Withheld: the phosphate effect cannot be calculated without pH');
  } else fe=na('Partitioning',ok(beI)&&bet!=='s'&&!ok(ph,hg)?'Entered BE is actual or unspecified, and the partitioning needs standard BE. Enter gas pH and HCO₃ to estimate it, or select Standard if the analyzer reports BEecf':'Needs Na, Cl, albumin (or teaching mode) and a standard base excess or gas pH + HCO₃');
- R.S.fe=sec('6. Fencl-Stewart base excess partitioning',tbl(fe),'The standard base excess summarizes the whole metabolic derangement. The Fencl-Stewart method [6,7] splits it into sodium (free water) and chloride effects (split terms per Fencl [6]; Story [7] combines them as (Na − Cl) − 38), albumin, phosphate (Figge term against a reference of 1.16 mmol/L [5]) and measured anions; what is left over is attributed to unmeasured ions. A residual is an effect, not a diagnosis: compensation and measurement error also move it. The base excess must come from one coherent sample, so chemistry CO₂ is not mixed with gas pH.');
+ R.S.fe=sec('6. Fencl-Stewart base excess partitioning',tbl(fe),'The standard base excess summarizes the whole metabolic derangement. The Fencl-Stewart method [6,7] splits it into sodium (free water) and chloride effects (split terms per Fencl [6]; Story [7] combines them as (Na − Cl) − 38), albumin, phosphate (Figge term against a reference of 1.16 mmol/L in adults [5]; for children the CALIPER age-band midpoint [19] is used, an extension not validated in pediatric studies) and measured anions; what is left over is attributed to unmeasured ions. A residual is an effect, not a diagnosis: compensation and measurement error also move it. The base excess must come from one coherent sample, so chemistry CO₂ is not mixed with gas pH.');
 
  // ---------- stage 7: osmolar gap ----------
  let og='';const osm=v('osm'),glu=v('glu'),bun=v('bun'),et=v('etoh'),dv=+$('edv').value;R.osmGap=null;
@@ -396,20 +405,23 @@ function analyze(){
 
  // ---------- stage 8: DKA ----------
  let dk='';const dm=$('dm').value,uk=$('uk').value,S3={m:'Met',n:'Not met',u:'Unknown'};
- let c1='u',c1t='';if(ok(glu)&&glu>=200){c1='m';c1t=`Glucose ${f1(glu,0)}`}else if(dm==='y'){c1='m';c1t='Known diabetes'}else if(ok(glu)&&dm==='n'){c1='n';c1t=`Glucose ${f1(glu,0)}, no diabetes`}else c1t=ok(glu)?`Glucose ${f1(glu,0)}; diabetes history unknown`:'Glucose not entered';
+ const isp=AB.dka==='ispad';
+ let c1='u',c1t='';if(isp){if(ok(glu)&&glu>200){c1='m';c1t=`Glucose ${f1(glu,0)}`}else if(ok(glu)){c1='n';c1t=`Glucose ${f1(glu,0)}${dm==='y'?'; euglycemic DKA is uncommon in children but occurs (partial insulin treatment, SGLT2 inhibitor)':''}`}else c1t='Glucose not entered'}
+ else if(ok(glu)&&glu>=200){c1='m';c1t=`Glucose ${f1(glu,0)}`}else if(dm==='y'){c1='m';c1t='Known diabetes'}else if(ok(glu)&&dm==='n'){c1='n';c1t=`Glucose ${f1(glu,0)}, no diabetes`}else c1t=ok(glu)?`Glucose ${f1(glu,0)}; diabetes history unknown`:'Glucose not entered';
  let c2='u',c2t='';if(I.bhb.s==='entered'){c2=bhb>=3?'m':'n';c2t=`BHB ${f1(bhb,2)}`}else if(uk!==''){c2=+uk>=2?'m':'n';c2t=`Urine ketones ${$('uk').selectedOptions[0].text}`}else c2t='No ketone measurement';
  const Hd=ok(tc)?tc:inv('tco2')?null:hg;let c3='u',c3t='';const pm=ok(ph)&&ph<7.3,hm=ok(Hd)&&Hd<18;
  if(pm||hm){c3='m'}else if(ok(ph)&&ok(Hd)){c3='n'}c3t=`pH ${f1(ph,2)}${ven&&ok(ph)?' venous':''}; HCO₃ ${f1(Hd)}${ok(tc)?' chemistry':ok(hg)?' gas':''}`;
  if(R.discord&&ok(hg,tc)&&((hg<18)!==(tc<18)))c3t+=` (gas ${f1(hg)} would change this)`;
  const cs=[c1,c2,c3];const ov=cs.every(x=>x==='m')?'Criteria met':cs.includes('n')?(cs.includes('u')?'Criteria not demonstrated (assessment incomplete)':'Criteria not demonstrated'):'Insufficient information';
- dk+=r('Glucose ≥ 200 mg/dL or known diabetes [9]',S3[c1],c1t,'',c1==='m'?'bad':'');
+ dk+=r(isp?'Glucose > 200 mg/dL [20]':'Glucose ≥ 200 mg/dL or known diabetes [9]',S3[c1],c1t,'',c1==='m'?'bad':'');
  dk+=r('BHB ≥ 3.0 mmol/L or urine ketones ≥ 2+',S3[c2],c2t,'',c2==='m'?'bad':'');
- dk+=r('pH < 7.30 or HCO₃ < 18',S3[c3],c3t,'',c3==='m'?'bad':'');
- dk+=r('Overall',ov,'2024 consensus criteria','');R.dka=ov;
+ dk+=r(isp?'Venous pH < 7.30 or HCO₃ < 18':'pH < 7.30 or HCO₃ < 18',S3[c3],c3t,'',c3==='m'?'bad':'');
+ dk+=r('Overall',ov,isp?'ISPAD 2022 pediatric criteria (age under 18)':'2024 consensus criteria','');R.dka=ov;
+ if(isp&&ov==='Criteria met'){const sv=AbgAge.ispadSeverity(ph,Hd);if(sv){R.dkaSev=sv;dk+=r('Severity (ISPAD) [20]',sv,'Mild: pH < 7.3 or HCO₃ < 18; moderate: pH < 7.2 or HCO₃ < 10; severe: pH < 7.1 or HCO₃ < 5',`pH ${f1(ph,2)}; HCO₃ ${f1(Hd)}`,'bad')}}
  const ketoHi=(I.bhb.s==='entered'&&bhb>=1.5)||(I.bhb.s!=='entered'&&uk!==''&&+uk>=2);
  if(ketoHi&&c3==='n'&&R.proc.has('HAGMA')){R.flags.push({t:'Ketonemia with an elevated AG while pH and HCO₃ are above DKA thresholds: a concurrent alkalinizing process can mask ketoacidosis.'})}
  else if(ketoHi&&c3!=='m'&&(!ok(R.agUse)||c3==='u'))R.unc.push(`Ketonemia; acid-base assessment incomplete (${[!ok(R.agUse)?'anion gap not calculated':'',c3==='u'?'pH or bicarbonate missing':''].filter(Boolean).join('; ')})`);
- R.S.dk=sec('8. DKA criteria',tbl(dk),'The 2024 consensus requires hyperglycemia (≥ 200 mg/dL) or a history of diabetes, ketonemia (BHB ≥ 3.0 mmol/L) or ketonuria (≥ 2+), and acidosis (pH < 7.30 and/or bicarbonate < 18) [9]. Each item is met, not met or unknown. Mixed alkalinizing processes (vomiting, respiratory alkalosis) can keep pH and bicarbonate above thresholds despite ketoacidosis.');
+ R.S.dk=sec('8. DKA criteria',tbl(dk),(isp?'Age under 18: ISPAD 2022 criteria are used [20]. All three are required: blood glucose above 200 mg/dL (11 mmol/L), venous pH below 7.3 or serum bicarbonate below 18 mmol/L, and ketonemia (BHB ≥ 3 mmol/L) or moderate to large ketonuria (≥ 2+). Known diabetes does not replace the glucose criterion. ':'')+'The 2024 adult consensus requires hyperglycemia (≥ 200 mg/dL) or a history of diabetes, ketonemia (BHB ≥ 3.0 mmol/L) or ketonuria (≥ 2+), and acidosis (pH < 7.30 and/or bicarbonate < 18) [9]. Each item is met, not met or unknown. Mixed alkalinizing processes (vomiting, respiratory alkalosis) can keep pH and bicarbonate above thresholds despite ketoacidosis.');
 
  // ---------- stage 9: interpretation object ----------
  if(R.proc.has('HAGMA')||R.proc.has('NAGMA')){const m=R.proc.get('MA');if(m){R.proc.delete('MA')}}
@@ -449,7 +461,7 @@ function analyze(){
  if(ok(lac)&&lac>2)R.hit.set('lac',`lactate ${f1(lac)}`);
  if(ok(R.osmGap)&&R.osmGap>10)R.hit.set('tox',`osm gap ${f1(R.osmGap)}`);
  if(R.proc.has('RAlk')&&R.proc.get('HAGMA')?.cert==='supported')R.hit.set('sal','resp alk + AG pattern');
- if(I.alb.s==='entered'&&alb<3.5)R.hit.set('alb',`albumin ${f1(alb)}`);
+ if(I.alb.s==='entered'&&alb<AB.albLo)R.hit.set('alb',`albumin ${f1(alb)}`);
  let dxh='';const keysDx=[...R.sup,...R.pos].filter(k=>DX[k]);if(ok(R.osmGap)&&R.osmGap>10)keysDx.push('OSM');
  for(const k of keysDx)dxh+=`<div class="dxh">${k==='OSM'?'Elevated osmolar gap':NAMES[k]}${R.pos.includes(k)?' (possible)':''}</div><ul class="dx">${DX[k].map(([t,s])=>`<li class="${R.hit.has(t)?'hit':''}">${s}${R.hit.has(t)?`<span class="why2">${R.hit.get(t)}</span>`:''}</li>`).join('')}</ul>${k==='HAGMA'?HAGBOX:''}`;
  if(R.proc.has('MA')&&!ok(Na,Cl))dxh+='<p class="note">Enter Na and Cl to separate gap from non-gap acidosis.</p>';
@@ -466,7 +478,7 @@ function analyze(){
  const brief=[R.sup.length?R.sup.map(k=>SH[k]).join(' + ')+'.':'',R.pos.length?'Possible '+fmtL(R.pos,SH,' (alternatives)').join(', ')+'.':'',!R.sup.length&&!R.pos.length?R.head+'.':'',ok(bhb)&&bhb>=0.6?`BHB ${f1(bhb,2)}.`:'',R.discord?'Gas/BMP bicarb discordant; interpretation qualified.':'',ven&&gasOK?'Venous gas.':'',assumedL.length?`Assumed ${assumedL.join(', ')}${anyA?'; SIG conditional':''}.`:''].filter(Boolean).join(' ');
  const pcA=e=>!ok(pco2)?'':pco2<e.lo?'; measured below: additional respiratory alkalosis':pco2>e.hi?(ven?'; measured above: possible respiratory acidosis (venous)':'; measured above: additional respiratory acidosis'):'; appropriate compensation';
  const pcT=(()=>{const A=R.expAll||[];if(!gasOK){const e=A.find(x=>x.src==='BMP');return e?`${f1(e.lo)} to ${f1(e.hi)} (${e.m}, BMP; if primary metabolic)`:'n/a'}if(R.discord&&A.length===2)return A.map(e=>`${f1(e.lo)} to ${f1(e.hi)} (${e.m}, ${e.src}${pcA(e)})`).join(' / ');return R.expP?`${f1(R.expP.lo)} to ${f1(R.expP.hi)} (${R.expP.m}${pcA(R.expP)})`:'n/a'})();
- R.note=`${demo?`${demoMod?'MODIFIED DEMONSTRATION CASE, SYNTHETIC DATA':'DEMONSTRATION CASE, NOT PATIENT DATA'}${demoCase?': '+demoCase.name:''}\n`:''}SID  ${sidT}\nSIG  ${sigT}\nAG  ${ok(R.agUse)?`${f1(R.agUse)} (${R.agCorr?'albumin-corrected':'uncorrected'}${R.agSrc&&R.agSrc.startsWith('gas')?', gas HCO₃':''}; ${R.agUse>uln?'elevated':R.agUse<3?'low':'normal'})`:'n/a'}\nGamma gap  ${ggT}\nA/G ratio  ${arT}\nDelta-Delta  ${ddT}\nPCO2 Actual  ${ok(pco2)?`${f1(pco2)} (${ven?'venous':'arterial'})`:'n/a'}\nPCO2 Calculated  ${pcT}\npH / HCO3  ${ok(ph)?`${f1(ph,3)} ${ven?'venous':'arterial'}`:'n/a'}; HCO3 ${hT||'n/a'}\n\nInterpretation: ${brief}`;
+ R.note=`${demo?`${demoMod?'MODIFIED DEMONSTRATION CASE, SYNTHETIC DATA':'DEMONSTRATION CASE, NOT PATIENT DATA'}${demoCase?': '+demoCase.name:''}\n`:''}SID  ${sidT}\nSIG  ${sigT}\nAG  ${ok(R.agUse)?`${f1(R.agUse)} (${R.agCorr?'albumin-corrected':'uncorrected'}${R.agSrc&&R.agSrc.startsWith('gas')?', gas HCO₃':''}; ${R.agUse>uln?'elevated':R.agUse<3?'low':'normal'})`:'n/a'}\nGamma gap  ${ggT}\nA/G ratio  ${arT}\nDelta-Delta  ${ddT}\nPCO2 Actual  ${ok(pco2)?`${f1(pco2)} (${ven?'venous':'arterial'})`:'n/a'}\nPCO2 Calculated  ${pcT}\npH / HCO3  ${ok(ph)?`${f1(ph,3)} ${ven?'venous':'arterial'}`:'n/a'}; HCO3 ${hT||'n/a'}${R.AB.peds?`\nReference ranges  pediatric, ${R.AB.label}`:''}\n\nInterpretation: ${brief}`;
  {const lim=[...R.flags.map(f=>f.t),...R.unc];if(lim.length)R.note+='\n\nLimitations:\n'+lim.map(x=>'- '+x).join('\n')}
  R.note=R.note.replace(/−/g,'-').replace(/–/g,'-').replace(/₂/g,'2').replace(/₃/g,'3').replace(/⁻/g,'-').replace(/Δ/g,'delta ').replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/±/g,'+/-').replace(/β/g,'beta').replace(/×/g,'x').replace(/’/g,"'");
  return R;
@@ -498,15 +510,15 @@ let demoCase=null;
 $('exsel').innerHTML+=EXS.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
 $('exsel').addEventListener('change',()=>{const c=EXS.find(x=>x.id===$('exsel').value);if(!c)return;$('inp').reset();clrConv();for(const[k2,v]of Object.entries(c.o)){const e=$(k2);if(e.type==='checkbox')e.checked=v;else e.value=v}for(const[k2,v]of Object.entries(c.v))$(k2).value=v;demo=true;demoMod=false;demoCase=c;render()});
 const clrConv=()=>{for(const s of document.querySelectorAll('select[data-prev]'))s.dataset.prev='0';for(const e of document.querySelectorAll('#inp input')){delete e.dataset.orig;delete e.dataset.conv}};
-$('clr').addEventListener('click',()=>{$('inp').reset();for(const e of document.querySelectorAll('#inp input'))e.classList.remove('ocr');$('exsel').value='';demoCase=null;clrConv();demo=false;demoMod=false;render()});
+$('clr').addEventListener('click',()=>{legacyPeds=false;$('inp').reset();for(const e of document.querySelectorAll('#inp input'))e.classList.remove('ocr');$('exsel').value='';demoCase=null;clrConv();demo=false;demoMod=false;render()});
 $('inp').addEventListener('change',e=>{const s=e.target;if(s.tagName==='SELECT'&&s.dataset.prev!==undefined){const id=s.id.slice(0,-2),inp=$(id),c=CV[id],o=+s.dataset.prev,nw=+s.value;const raw=inp.value.trim().replace(/[−–]/g,'-');if(c&&NUM.test(raw)){let o0=raw,ou=o;if(inp.dataset.orig&&inp.dataset.conv===inp.value)[o0,ou]=JSON.parse(inp.dataset.orig);else inp.dataset.orig=JSON.stringify([o0,ou]);const nv=nw===ou?o0:String(Number((parseFloat(o0)*c[ou]/c[nw]).toPrecision(4)));inp.value=nv;inp.dataset.conv=nv}s.dataset.prev=s.value}if(demo)demoMod=true;render()});
-$('inp').addEventListener('input',()=>{if(demo)demoMod=true;render()});
+$('inp').addEventListener('input',e=>{if(e.target.id==='age')legacyPeds=false;if(demo)demoMod=true;render()});
 $('inp').addEventListener('submit',e=>e.preventDefault());
 $('out').addEventListener('click',async e=>{if(e.target.id!=='cp')return;const t=$('note').textContent,m=$('cpm');try{await navigator.clipboard.writeText(t);m.textContent='Copied'}catch(err){const g=document.createRange();g.selectNodeContents($('note'));const s=getSelection();s.removeAllRanges();s.addRange(g);m.textContent='Text selected: copy manually'}});
 window.ABC={
  ids:F.map(f=>f.id),
  get(){const o={};for(const e of document.querySelectorAll('#inp input,#inp select'))if(e.id)o[e.id]=e.type==='checkbox'?e.checked:e.value;return o},
- set(o){$('inp').reset();clrConv();$('exsel').value='';demoCase=null;demo=false;demoMod=false;for(const e of document.querySelectorAll('#inp input'))e.classList.remove('ocr');for(const[k2,v]of Object.entries(o||{})){const e=$(k2);if(!e)continue;if(e.type==='checkbox')e.checked=!!v;else e.value=v;if(e.dataset.prev!==undefined)e.dataset.prev=e.value}render()},
+ set(o){legacyPeds=!!o&&o.pt==='p'&&!o.age;$('inp').reset();clrConv();$('exsel').value='';demoCase=null;demo=false;demoMod=false;for(const e of document.querySelectorAll('#inp input'))e.classList.remove('ocr');for(const[k2,v]of Object.entries(o||{})){const e=$(k2);if(!e)continue;if(e.type==='checkbox')e.checked=!!v;else e.value=v;if(e.dataset.prev!==undefined)e.dataset.prev=e.value}render()},
  fill(vals,opts){if(demo){$('inp').reset();clrConv();$('exsel').value='';demoCase=null;demo=false;demoMod=false}for(const[k2,x]of Object.entries(vals)){const e=$(k2);if(!e)continue;delete e.dataset.orig;delete e.dataset.conv;e.value=String(x.v);e.classList.add('ocr');const s=$(k2+'_u');if(s){s.value=String(x.u||0);s.dataset.prev=s.value}}for(const[k2,v]of Object.entries(opts||{}))if($(k2))$(k2).value=v;render()},
  note:()=>$('note')?$('note').textContent:'',
  render

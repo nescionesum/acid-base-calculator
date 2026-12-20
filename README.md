@@ -5,7 +5,7 @@ Single-page acid-base workup: traditional (Henderson-Hasselbalch, Winter's, anio
 - **Web page** (repository root, GitHub Pages): https://nescionesum.github.io/acid-base-calculator/. Nothing typed is stored. Settings (passphrase) are kept in the browser's local storage.
 - **Android app** (`android/`): the same page in a WebView. Take a photo of an Epic lab screen, pick screenshots, or share images to Acid-Base from any app's share sheet (Haiku, gallery). On-device OCR (ML Kit, bundled model, offline) fills the form after a review sheet; "Apply and post" fills and sends in one tap. 64-bit ARM phones only.
 - **PC**: open the web page and set the passphrase in Settings. A newer posted case loads automatically when the tab is opened or brought to the front (checked at most every 10 s; unchanged checks use ETags and do not count against GitHub's rate limit). If you have edited the form since the last load, it is not overwritten: a notice says a newer case exists and "Load latest" (Alt+L) replaces it.
-- Version 3.5, 18 Dec 2026.
+- Version 3.6, 20 Dec 2026.
 
 Decision support for clinicians, not a validated diagnostic device.
 
@@ -41,8 +41,21 @@ Tests: `node tests/ocr.test.js` (synthetic fixtures, no patient data).
 3. Token: GitHub > Settings > Developer settings > Fine-grained tokens. Repository access: only `acid-base-calculator`. Permissions: Contents = Read and write. Paste it in the app's Settings with a passphrase.
 4. PC: open the web page, Settings, same passphrase (no token needed).
 
-## Future work
+## Age-specific reference ranges
 
-- Patient age block: replace the Adult/Pediatric setting with an age input and use it to select age-specific reference bands for labs (phosphate default, hyperphosphatemia cutoff, Fencl-Stewart phosphate reference, others as applicable). Pediatric bands not yet researched.
+The Age setting (years, months or days) replaces Adult/Pediatric. Blank or 19 years and over uses the adult values. Bands are in `ages.js`.
+
+- Phosphate (CALIPER, Colantonio 2012, mg/dL): 0-14 d 5.6-10.5; 15 d-<1 y 4.8-8.4; 1-<5 y 4.3-6.8; 5-<13 y 4.1-5.9; 13-<16 y F 3.2-5.5 / M 3.5-6.2; 16-<19 y 2.9-5.0. Adult 2.5-4.5.
+- Uses: assumed phosphate (band midpoint) for teaching mode and the CMP SIG estimate; hyperphosphatemia finding (band upper limit); Fencl-Stewart phosphate reference (adult 1.16 mmol/L per Figge, band midpoint in children).
+- Albumin lower limit for the hypoalbuminemia finding (CALIPER BCG, g/dL): 0-14 d 3.3; 15 d-<1 y 2.8; 1-<8 y 3.8; 8-<15 y 4.1; 15-<19 y 4.0. Adult 3.5. AG correction and the Fencl albumin term keep the adult reference (4.0 g/dL, 42 g/L).
+- DKA: under 18 years, ISPAD 2022 criteria (glucose > 200 mg/dL, venous pH < 7.3 or HCO3 < 18, BHB >= 3 or ketonuria >= 2+) and severity (mild, moderate pH < 7.2 or HCO3 < 10, severe pH < 7.1 or HCO3 < 5). 18 and over, 2024 adult consensus.
+
+Uncertain cut-offs:
+- Pediatric phosphate intervals differ between sources: Mayo Clinic Laboratories gives lower upper limits (for example 1-4 y 4.3-5.4 mg/dL) and none under 12 months. Intervals are analyzer-specific; CALIPER used Abbott Architect.
+- Sex-partitioned bands (13-<16 y phosphate, 15-<19 y albumin) use the narrower limits because there is no sex input.
+- Using the age-band phosphate midpoint as the Fencl-Stewart reference in children is an extension, not validated in pediatric studies.
+- Gas, bicarbonate and anion gap thresholds stay adult; infants under 1 year have lower normal HCO3 and PCO2 (flagged in the output).
+
+Tests: `node tests/ages.test.js`.
 
 Created by Dr. Vamsi Balakrishnan, MD
